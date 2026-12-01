@@ -1,0 +1,26 @@
+---
+# Upgrades k3s on the control-plane node(s). Workers have their own Plan.
+# The node is cordoned (not drained): k3s restarts in place and running pods keep running.
+apiVersion: upgrade.cattle.io/v1
+kind: Plan
+metadata:
+  name: k3s-server
+  namespace: system-upgrade
+spec:
+  # Upgrade one minor version at a time (1.34 -> 1.35 -> 1.36 -> ...).
+  version: v1.35.10+k3s1
+  concurrency: 1
+  cordon: true
+  nodeSelector:
+    matchExpressions:
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+  serviceAccountName: system-upgrade
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
+    - key: CriticalAddonsOnly
+      operator: Exists
+  upgrade:
+    image: rancher/k3s-upgrade
