@@ -13,3 +13,5 @@ resources:
   - ./traefik/ks.yaml
   - ./database/ks.yaml
   - ./n8n-service/ks.yaml
+  # k3s upgrades: controller only; upgrade Plans are added separately
+  - ./system-upgrade/ks.yaml

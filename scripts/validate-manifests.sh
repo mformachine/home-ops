@@ -38,8 +38,9 @@ SCHEMAS=(
 #   for CRD objects themselves, and they're produced by `flux install`, not hand-written.
 SKIP="Secret,HelmChartConfig,CustomResourceDefinition"
 
-dirs=$( { echo kubernetes/flux/cluster; echo kubernetes/apps; \
-          find kubernetes/apps -mindepth 2 -maxdepth 2 -type d -name app; } | sort )
+# Every folder with a kustomization.yaml, so new layouts (e.g. apps/<x>/controller) are covered
+dirs=$(git ls-files 'kubernetes/**/kustomization.yaml' 'kubernetes/**/kustomization.yml' \
+       | xargs -n1 dirname | sort -u)
 for d in $dirs; do
   out=$(kubectl kustomize "$d" 2>&1) || { err "$d: kustomize build failed: $out"; continue; }
   # Same substitution Flux postBuild does, restricted to our variables only
