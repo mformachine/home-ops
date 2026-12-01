@@ -1,0 +1,24 @@
+---
+# Upgrades k3s on the worker nodes, one at a time, after the server Plan has finished.
+# Each node is cordoned (not drained): k3s restarts in place and running pods keep running.
+apiVersion: upgrade.cattle.io/v1
+kind: Plan
+metadata:
+  name: k3s-agent
+  namespace: system-upgrade
+spec:
+  # Must match the k3s-server Plan version.
+  version: v1.35.10+k3s1
+  concurrency: 1
+  cordon: true
+  nodeSelector:
+    matchExpressions:
+      - key: node-role.kubernetes.io/control-plane
+        operator: DoesNotExist
+  serviceAccountName: system-upgrade
+  # Waits until the k3s-server Plan has upgraded the control-plane to this version
+  prepare:
+    image: rancher/k3s-upgrade
+    args: ["prepare", "k3s-server"]
+  upgrade:
+    image: rancher/k3s-upgrade
