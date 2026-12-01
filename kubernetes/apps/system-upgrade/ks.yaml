@@ -18,3 +18,26 @@ spec:
     namespace: flux-system
   timeout: 5m
   wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app system-upgrade-plans
+  namespace: flux-system
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  # The Plan CRD and controller must exist first
+  dependsOn:
+    - name: system-upgrade-controller
+  interval: 30m
+  path: ./kubernetes/apps/system-upgrade/plans
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  timeout: 5m
+  wait: false
