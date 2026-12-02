@@ -56,3 +56,20 @@ spec:
     # before starting the new one (brief downtime on Traefik updates).
     updateStrategy:
       type: Recreate
+
+    # Fail over after 60s instead of the default 300s when a node goes away.
+    # Helm REPLACES lists, so k3s's own two tolerations must be repeated here.
+    tolerations:
+      - key: CriticalAddonsOnly
+        operator: Exists
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+        effect: NoSchedule
+      - key: node.kubernetes.io/unreachable
+        operator: Exists
+        effect: NoExecute
+        tolerationSeconds: 60
+      - key: node.kubernetes.io/not-ready
+        operator: Exists
+        effect: NoExecute
+        tolerationSeconds: 60
