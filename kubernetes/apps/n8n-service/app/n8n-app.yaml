@@ -5,6 +5,9 @@ metadata:
   namespace: n8n-prod
 spec:
   replicas: 1
+  # The Longhorn volume attaches to one node at a time: stop the old pod first.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: n8n
@@ -13,10 +16,21 @@ spec:
       labels:
         app: n8n
     spec:
+      # Fail over after 60s instead of the default 300s when a node goes away.
+      tolerations:
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 60
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 60
       volumes:
         - name: n8n-storage
           persistentVolumeClaim:
-            claimName: n8n-pvc
+            # Longhorn (longhorn-ha); the old local-path n8n-pvc is kept for rollback
+            claimName: n8n-data
       initContainers:
         # Wait for PostgreSQL to be ready
         - name: wait-for-postgres

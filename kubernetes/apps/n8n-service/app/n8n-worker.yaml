@@ -14,10 +14,22 @@ spec:
       labels:
         app: n8n-worker
     spec:
+      # Fail over after 60s instead of the default 300s when a node goes away.
+      tolerations:
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 60
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 60
       volumes:
+        # Workers don't need n8n's data folder (no community nodes; the encryption key
+        # comes from the secret), so each worker gets its own scratch dir and can run
+        # on any node independently of n8n main.
         - name: n8n-storage
-          persistentVolumeClaim:
-            claimName: n8n-pvc
+          emptyDir: {}
       initContainers:
         # Wait for PostgreSQL to be ready
         - name: wait-for-postgres
