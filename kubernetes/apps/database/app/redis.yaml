@@ -23,6 +23,9 @@ metadata:
   namespace: n8n-prod
 spec:
   replicas: 1
+  # The Longhorn volume attaches to one node at a time: stop the old pod first.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: redis
@@ -31,17 +34,34 @@ spec:
       labels:
         app: redis
     spec:
-      # Keep Redis on the control plane (where its local-path PVC lives)
-      nodeSelector:
-        node-role.kubernetes.io/control-plane: "true"
+      # Fail over after 60s instead of the default 300s when a node goes away.
       tolerations:
-        - key: "node-role.kubernetes.io/control-plane"
-          operator: "Exists"
-          effect: "NoSchedule"
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 60
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 60
+        # The server is tainted control-plane:NoSchedule; tolerate it so the server can be a
+        # fallback when no worker is available (the affinity below prefers workers).
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       volumes:
         - name: redis-storage
           persistentVolumeClaim:
-            claimName: redis-pvc
+            # Longhorn (longhorn-ha); the old local-path redis-pvc is kept for rollback
+            claimName: redis-data
       containers:
         - name: redis
           image: redis:7-alpine

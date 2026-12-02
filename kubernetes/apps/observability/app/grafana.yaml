@@ -47,6 +47,19 @@ spec:
           operator: Exists
           effect: NoExecute
           tolerationSeconds: 60
+        # The server is tainted control-plane:NoSchedule; tolerate it so the server can be a
+        # fallback when no worker is available (the affinity below prefers workers).
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       volumes:
         - name: grafana-storage
           persistentVolumeClaim:
