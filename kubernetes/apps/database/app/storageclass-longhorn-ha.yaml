@@ -1,0 +1,19 @@
+---
+# Storage for data that must survive any single node going away:
+# one Longhorn copy per node (4), a copy kept on the node running the app
+# (faster reads), and Retain so data is never deleted with its claim.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: longhorn-ha
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+provisioner: driver.longhorn.io
+allowVolumeExpansion: true
+reclaimPolicy: Retain
+volumeBindingMode: Immediate
+parameters:
+  numberOfReplicas: "4"
+  dataLocality: "best-effort"
+  staleReplicaTimeout: "2880"
+  fsType: "ext4"

@@ -3,6 +3,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ./storage.yaml
+  - ./storage-longhorn.yaml
   - ./n8n-app.yaml
   - ./n8n-worker.yaml
   - ./n8n-ingress.yaml
