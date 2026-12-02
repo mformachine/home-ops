@@ -47,11 +47,11 @@ spec:
         # Wait for PostgreSQL to be ready
         - name: wait-for-postgres
           image: busybox:1.38
-          command: ['sh', '-c', 'until nc -z postgres 5432; do echo waiting for postgres; sleep 2; done;']
+          command: ['sh', '-c', 'until nc -z -w 2 postgres 5432; do echo waiting for postgres; sleep 2; done;']
         # Wait for Redis to be ready
         - name: wait-for-redis
           image: busybox:1.38
-          command: ['sh', '-c', 'until nc -z redis 6379; do echo waiting for redis; sleep 2; done;']
+          command: ['sh', '-c', 'until nc -z -w 2 redis 6379; do echo waiting for redis; sleep 2; done;']
       containers:
         - name: n8n-worker
           image: docker.n8n.io/n8nio/n8n:1.121.2
