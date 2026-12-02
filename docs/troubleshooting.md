@@ -36,6 +36,28 @@ git checkout -q main
 Fields set by hand (`kubectl edit`, `kubectl rollout restart`, `kubectl set`) are not in git, so
 Flux removes them on its next apply. That can restart a pod (this happened to n8n once).
 
+## Switching a Deployment to `strategy: Recreate`
+
+Flux fails with `spec.strategy.rollingUpdate: Forbidden: may not be specified when strategy type
+is 'Recreate'`: the live Deployment still carries Kubernetes' default rolling-update settings,
+and Flux doesn't remove fields it never set. Clear them once, then let Flux apply the rest:
+
+```bash
+kubectl patch deploy <name> -n <ns> --type=json -p='[{"op":"remove","path":"/spec/strategy/rollingUpdate"},{"op":"replace","path":"/spec/strategy/type","value":"Recreate"}]'
+flux reconcile ks <kustomization>
+```
+
+## A node is switched off without draining
+
+Longhorn is set to `node-down-pod-deletion-policy: delete-both-statefulset-and-deployment-pod`, and
+Grafana and Traefik tolerate an unreachable node for only 60s, so they move on their own. For a
+planned shutdown, drain first and uncordon after:
+
+```bash
+kubectl drain <node> --ignore-daemonsets --delete-emptydir-data --pod-selector='app!=csi-attacher,app!=csi-provisioner'
+kubectl uncordon <node>
+```
+
 ## Never print secret values
 
 Don't run `kubectl diff`, `kubectl get -o yaml/json` or `kubectl describe` on Secrets, and don't
