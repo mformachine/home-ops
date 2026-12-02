@@ -1,0 +1,17 @@
+---
+# New Longhorn volume for n8n main (replacing local-path n8n-pvc).
+# Empty until the data is copied over; the Deployment still uses the old claim.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: n8n-data
+  namespace: n8n-prod
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  storageClassName: longhorn-ha
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
