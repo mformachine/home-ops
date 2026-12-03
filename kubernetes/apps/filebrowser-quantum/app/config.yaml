@@ -15,10 +15,18 @@ server:
     - path: /srv
       name: archive
       config:
-        # Browse only (the volume is also mounted read-only). For uploads/edits, set this
-        # to false AND remove readOnly from the /srv mount in filebrowser-quantum.yaml.
-        readOnly: true
+        # Writable, but nobody deletes:
+        # - normal users (defaults below): view and download only
+        # - admin: gets every permission by default; Delete is unticked by hand in
+        #   Settings > User Management (an admin can tick it back, so this guards against
+        #   mistakes, not a stolen admin login)
         defaultEnabled: true # new users see the archive
+        defaultPermissions:
+          view: true
+          download: true
+          create: false
+          modify: false
+          delete: false
 auth:
   methods:
     password:
