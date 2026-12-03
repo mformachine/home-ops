@@ -8,6 +8,8 @@ resources:
   - ./cluster-secrets.sops.yaml
   - ./stirling-pdf/ks.yaml
   - ./filebrowser/ks.yaml
+  # Replacement for filebrowser; runs next to it on a temporary host until the switch
+  - ./filebrowser-quantum/ks.yaml
   - ./observability/ks.yaml
   - ./longhorn-service/ks.yaml
   - ./traefik/ks.yaml

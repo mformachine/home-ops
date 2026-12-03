@@ -1,0 +1,110 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: filebrowser-quantum
+  namespace: n8n-prod
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # one SQLite database on a host folder
+  selector:
+    matchLabels:
+      app: filebrowser-quantum
+  template:
+    metadata:
+      labels:
+        app: filebrowser-quantum
+    spec:
+      # The archive is a USB disk on worker3 only
+      nodeSelector:
+        storage/archive: "true"
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: archive-data
+          hostPath:
+            path: /mnt/archive
+            type: Directory # don't create an empty folder if the USB disk isn't mounted
+        - name: data
+          hostPath:
+            path: /opt/filebrowser-quantum # database + thumbnail cache, separate from the old filebrowser
+            type: DirectoryOrCreate
+        - name: config
+          configMap:
+            name: filebrowser-quantum-config
+      initContainers:
+        # hostPath folders are created as root; Quantum runs as 1000
+        - name: fix-data-permissions
+          image: busybox:1.38
+          command: ["sh", "-c", "chown 1000:1000 /data"]
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      containers:
+        - name: filebrowser
+          image: gtstef/filebrowser:2.1.0-stable@sha256:17de8d0ac6a6bcfd5ef9aca43d6c0aa2fd031a07d6ee9b8a3b7c6c646efe35bf
+          env:
+            - name: FILEBROWSER_CONFIG
+              value: /config/config.yaml
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: archive-data
+              mountPath: /srv
+              readOnly: true
+            - name: data
+              mountPath: /home/filebrowser/data
+            - name: config
+              mountPath: /config
+              readOnly: true
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "50m"
+            limits:
+              memory: "1Gi" # indexing the 2 TB archive and video thumbnails need more than the old one
+              cpu: "1000m"
+          # The first start indexes the whole archive; give it up to 10 minutes
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: filebrowser-quantum
+  namespace: n8n-prod
+spec:
+  selector:
+    app: filebrowser-quantum
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

@@ -1,0 +1,27 @@
+# FileBrowser Quantum config (https://github.com/gtsteffaniak/filebrowser).
+# Quantum refuses to start on unknown keys, so check names against the docs for the pinned version.
+# Avoid dollar signs in this file, even in comments: Flux substitutes variables in it, and
+# Quantum also expands environment variables in values.
+#
+# No admin password is set here: on the first start Quantum creates user "admin" with a random
+# password, prints it once in the pod log and asks for a new one at first login. The JWT
+# signing key is generated and kept in the database, so no secrets are needed.
+http:
+  port: 8080 # unprivileged port; the image runs as UID 1000
+server:
+  disableUpdateCheck: true # Renovate handles updates
+  cacheDir: /home/filebrowser/data/tmp
+  sources:
+    - path: /srv
+      name: archive
+      config:
+        # Browse only for now (the volume is also mounted read-only). Switching to
+        # read-write is a separate PR, after the old filebrowser is gone.
+        readOnly: true
+        defaultEnabled: true # new users see the archive
+auth:
+  methods:
+    password:
+      enabled: true
+      minLength: 12
+      signup: false
