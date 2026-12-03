@@ -15,8 +15,8 @@ server:
     - path: /srv
       name: archive
       config:
-        # Browse only for now (the volume is also mounted read-only). Switching to
-        # read-write is a separate PR, after the old filebrowser is gone.
+        # Browse only (the volume is also mounted read-only). For uploads/edits, set this
+        # to false AND remove readOnly from the /srv mount in filebrowser-quantum.yaml.
         readOnly: true
         defaultEnabled: true # new users see the archive
 auth:

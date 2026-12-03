@@ -32,7 +32,7 @@ kubernetes/
     ├── n8n-service/              # n8n main + worker, poppler  (n8n.*)
     ├── stirling-pdf/             # PDF toolkit  (pdf.*, NodePort 30001)
     ├── observability/            # Grafana      (grafana.*, NodePort 30002)
-    ├── filebrowser/              # File archive (archive.*)
+    ├── filebrowser-quantum/      # File archive, FileBrowser Quantum on worker3 (archive.*)
     └── longhorn-service/         # Longhorn UI ingress  (longhorn.*)
 ```
 
