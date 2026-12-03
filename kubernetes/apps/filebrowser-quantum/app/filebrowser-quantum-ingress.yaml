@@ -1,0 +1,23 @@
+---
+# Temporary host while Quantum runs next to the old filebrowser (archive.).
+# When switching over, archive. moves here and this host goes away.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: filebrowser-quantum-ingress
+  namespace: n8n-prod
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls.certresolver: letsencrypt
+spec:
+  rules:
+    - host: files.${SECRET_DOMAIN}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: filebrowser-quantum
+                port:
+                  number: 80
