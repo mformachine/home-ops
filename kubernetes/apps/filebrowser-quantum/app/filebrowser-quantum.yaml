@@ -64,8 +64,7 @@ spec:
               drop: ["ALL"]
           volumeMounts:
             - name: archive-data
-              mountPath: /srv
-              readOnly: true
+              mountPath: /srv # writable; who may change what is set in Quantum (config.yaml)
             - name: data
               mountPath: /home/filebrowser/data
             - name: config
