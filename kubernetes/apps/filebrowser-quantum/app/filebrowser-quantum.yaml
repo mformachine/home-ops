@@ -33,7 +33,7 @@ spec:
             type: Directory # don't create an empty folder if the USB disk isn't mounted
         - name: data
           hostPath:
-            path: /opt/filebrowser-quantum # database + thumbnail cache, separate from the old filebrowser
+            path: /opt/filebrowser-quantum # database + thumbnail cache
             type: DirectoryOrCreate
         - name: config
           configMap:
