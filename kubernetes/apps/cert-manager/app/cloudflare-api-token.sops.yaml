@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cloudflare-api-token
+  namespace: cert-manager
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+type: Opaque
+stringData:
+  api-token: ENC[AES256_GCM,data:ydnRskEq1BzyMZYcBur7iCSvlYwpIRWCzznehVEeobuidnBzVPESuo9hL6wSpyCcXBCphq4=,iv:nAw/FChUxCR7ipvhkwXuiHmRqn03VFdZ4+p+Gt1xqaQ=,tag:q8jtEfQq20rcCoSz7l27Zg==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBrVnBBYU91eGo1bm5vQnBL
+        NlpKd1R0cUNJSXdRZUxrOWw2K0ZST1MxWldFCkxBNmg0ZmtWRWRFUUxCblZyZ3Jx
+        a0Q4VnM5Q1YxREJnbC82S0pmM0thY2sKLS0tIEQ3RFIxdGo1eEs4L3RvRVFLNXI2
+        MkhHSlBoM21VMitOaDhVWGtRRzhyc0EKx4myEknI7Ydbyj6t6eSdg6LMeTq6NL1f
+        2YblNNyddAfC/zOlbEQPDh1TO3OU3VUJ4P79d0rp19v3XceFhcIZtg==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age1qfm8xjsmntk0jxxkal6qulvv9u8c49mmlzg8awu7r30qnr0zwsjqfn7teq
+  encrypted_regex: ^(data|stringData)$
+  lastmodified: "2026-12-04T18:28:21Z"
+  mac: ENC[AES256_GCM,data:4WRJrgapzz3BeikdezK6AwX4bvKKrAlD5i7W8OaIwqK+g+GX4nxHcVfQRsycrAma2gOkCRGymbU5EcDr+VEAI2rpWJCukxHdEQUZhqkqB84rYMAynx+rxvA/DC/wDpWyeiZ9NvYDQcS6u800NJtUbt/9zMwvvWmp3zy3pTLUq5E=,iv:DvktID23aX7srDADAtLSLiXfZ4/lW/7ZtbQ/zrIujPI=,tag:0nf/scCLtutb7h0hYIAJlA==,type:str]
+  mac_only_encrypted: true
+  version: 3.13.3
