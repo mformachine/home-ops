@@ -1,0 +1,12 @@
+---
+# Traefik's default certificate: the cert-manager wildcard (domain + *.domain), see
+# kubernetes/apps/cert-manager/issuers/wildcard-certificate.yaml. Every Ingress with
+# router.tls: "true" gets it, so new sites need no certificate of their own.
+apiVersion: traefik.io/v1alpha1
+kind: TLSStore
+metadata:
+  name: default
+  namespace: kube-system
+spec:
+  defaultCertificate:
+    secretName: wildcard-tls

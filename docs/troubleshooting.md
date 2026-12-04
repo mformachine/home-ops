@@ -77,8 +77,19 @@ new value, for example `kubectl rollout restart deployment/<name> -n <namespace>
 
 ## Traefik / certificates
 
-Certificates live in `/data/acme.json` on a Longhorn volume, so restarts don't re-issue them.
-Traefik uses the `Recreate` strategy: expect ~30s of downtime when it is updated or restarted.
+All sites use one wildcard certificate (domain + `*.domain`) issued by cert-manager through
+Cloudflare DNS: secret `kube-system/wildcard-tls`, set as Traefik's default by `tlsstore.yaml`.
+cert-manager renews it 30 days before expiry. A new site only needs
+`traefik.ingress.kubernetes.io/router.tls: "true"` on its Ingress.
+
+```bash
+kubectl get certificate -n kube-system wildcard     # READY True, expiry in the next command
+kubectl get certificate -n kube-system wildcard -o jsonpath='{.status.notAfter}{"\n"}'
+kubectl get challenges -A                           # only while a renewal is in progress
+```
+
+Traefik still uses the `Recreate` strategy (the old `acme.json` volume is kept for rollback):
+expect ~30s of downtime when it is updated or restarted.
 
 ```bash
 # Issuer and issue date per site (no secrets printed)
