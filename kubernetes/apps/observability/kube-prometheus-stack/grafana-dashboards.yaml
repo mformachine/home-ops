@@ -1,0 +1,64 @@
+---
+# Grafana (n8n-prod) loads dashboards from ConfigMaps in this namespace labelled
+# grafana_dashboard: "1" through its sidecar. It may read ConfigMaps here and nowhere else.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: grafana-dashboard-reader
+  namespace: observability
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: grafana-dashboard-reader
+  namespace: observability
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: grafana-dashboard-reader
+subjects:
+  - kind: ServiceAccount
+    name: grafana
+    namespace: n8n-prod
+---
+# Dashboards downloaded by the sidecar (keys ending in .url), pinned to a version so they only
+# change through a PR. The kube-prometheus-stack chart adds its own 25 in the "Kubernetes" folder.
+# Modern Kubernetes views (github.com/dotdc/grafana-dashboards-kubernetes, Apache-2.0)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards-k8s-views
+  namespace: observability
+  labels:
+    grafana_dashboard: "1"
+  annotations:
+    grafana_folder: Kubernetes views
+data:
+  k8s-views-global.json.url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/v3.2.0/dashboards/k8s-views-global.json
+  k8s-views-namespaces.json.url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/v3.2.0/dashboards/k8s-views-namespaces.json
+  k8s-views-nodes.json.url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/v3.2.0/dashboards/k8s-views-nodes.json
+  k8s-views-pods.json.url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/v3.2.0/dashboards/k8s-views-pods.json
+  k8s-system-api-server.json.url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/v3.2.0/dashboards/k8s-system-api-server.json
+  k8s-system-coredns.json.url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/v3.2.0/dashboards/k8s-system-coredns.json
+---
+# Homelab components (grafana.com dashboard ID / revision)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards-homelab
+  namespace: observability
+  labels:
+    grafana_dashboard: "1"
+  annotations:
+    grafana_folder: Homelab
+data:
+  # Longhorn Monitoring & Backups (16888)
+  longhorn.json.url: https://grafana.com/api/dashboards/16888/revisions/14/download
+  # cert-manager (20842)
+  cert-manager.json.url: https://grafana.com/api/dashboards/20842/revisions/3/download
+  # Node Exporter Full (1860): every detail of each node (CPU, memory, disks, network)
+  node-exporter-full.json.url: https://grafana.com/api/dashboards/1860/revisions/46/download

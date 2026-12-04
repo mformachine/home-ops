@@ -28,8 +28,13 @@ spec:
 
     grafana:
       enabled: false
-      # Still create the dashboard ConfigMaps, for when Grafana loads them (later PR)
+      # Still create the dashboard ConfigMaps: the existing Grafana loads them with its sidecar
       forceDeployDashboards: true
+      defaultDashboardsTimezone: browser
+      sidecar:
+        dashboards:
+          annotations:
+            grafana_folder: Kubernetes
 
     # k3s runs these inside the k3s binary on 127.0.0.1 only, and the datastore is SQLite
     # (no etcd): scraping them would only produce permanent "target down" alerts.

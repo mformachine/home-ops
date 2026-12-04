@@ -8,3 +8,5 @@ resources:
   # Homelab alert rules. Kept here, not in ../alerting: that folder has Flux variable
   # substitution, which would eat the {{ $labels.x }} templates in the rules.
   - ./rules-homelab.yaml
+  # Dashboards for Grafana (loaded by its sidecar) and the permission to read them
+  - ./grafana-dashboards.yaml

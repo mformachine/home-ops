@@ -1,0 +1,28 @@
+---
+# Identity for Grafana's dashboard sidecar. It may only read ConfigMaps in the observability
+# namespace (Role + RoleBinding in ../kube-prometheus-stack/grafana-dashboards.yaml).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: grafana
+  namespace: n8n-prod
+---
+# Tells Grafana to load every dashboard file the sidecar writes to /tmp/dashboards, using the
+# sub-folder names (set by the grafana_folder annotation) as Grafana folders.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-provider
+  namespace: n8n-prod
+data:
+  provider.yaml: |
+    apiVersion: 1
+    providers:
+      - name: sidecar
+        type: file
+        disableDeletion: true
+        allowUiUpdates: false # change dashboards in git; save a copy in the UI to experiment
+        updateIntervalSeconds: 30
+        options:
+          path: /tmp/dashboards
+          foldersFromFilesStructure: true
