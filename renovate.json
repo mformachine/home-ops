@@ -7,7 +7,9 @@
         ":semanticCommits",
         "helpers:pinGitHubActionDigests"
     ],
-    "dependencyDashboardTitle": "Renovate Dashboard 🤖",
+    "dependencyDashboard": {
+        "title": "Renovate Dashboard 🤖"
+    },
     "timezone": "Europe/Berlin",
     "schedule": [
         "before 9am on Monday"
