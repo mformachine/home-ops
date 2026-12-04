@@ -12,9 +12,20 @@ Kubernetes manifests for a self-hosted homelab cluster running on k3s.
 | homelab-worker3 | worker | 192.xxx.xxx.13 | 32 GB | 512 GB NVMe |
 
 - **OS:** Ubuntu 24.04 LTS
-- **K8s:** k3s v1.34.5
-- **Ingress:** Traefik (k3s built-in) with Let's Encrypt wildcard via Cloudflare DNS-01
+- **K8s:** k3s v1.35.10, upgraded by system-upgrade-controller (`kubernetes/apps/system-upgrade`)
+- **Ingress:** Traefik (k3s built-in, 2 replicas) with a Let's Encrypt wildcard certificate from cert-manager (Cloudflare DNS-01)
+- **Monitoring:** kube-prometheus-stack, Grafana dashboards, alerts to Telegram (incl. Flux and disk SMART health)
 - **Storage:** Longhorn (replicated)
+
+k3s settings that live on the server, not in git: `/etc/rancher/k3s/config.yaml` on homelab-server
+contains only
+
+```yaml
+disable:
+  - local-storage # k3s's local-path storage (unused since 2026-12-05; Longhorn is the only default)
+```
+
+Rebuilding the server means recreating that file before starting k3s.
 - **Domain:** `*.homelab.xyz` (Your registrar, Your DNS)
 
 ## Structure
