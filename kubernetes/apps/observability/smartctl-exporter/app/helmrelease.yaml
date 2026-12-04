@@ -1,0 +1,50 @@
+---
+# Disk health (SMART) from every node: the server's 990 PRO (Longhorn disk), the workers'
+# SSDs and worker3's USB archive disk. Runs privileged with the host's /dev: reading SMART
+# data needs raw access to the disks. Read-only use; it never writes to a disk.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: smartctl-exporter
+  namespace: observability
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: smartctl-exporter
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    fullnameOverride: smartctl-exporter
+    # Chart default tolerates every NoSchedule taint, so it also runs on the server
+    # (control-plane taint) where the Longhorn disk is.
+    serviceMonitor:
+      enabled: true
+      interval: 5m # SMART values change slowly; don't poll the disks more than needed
+      scrapeTimeout: 60s
+      relabelings:
+        # Name the node instead of the pod IP, so alerts say which machine
+        - action: replace
+          sourceLabels: [__meta_kubernetes_pod_node_name]
+          targetLabel: node
+        - action: replace
+          sourceLabels: [__meta_kubernetes_pod_node_name]
+          targetLabel: instance
+    # The chart's RBAC only binds an old PodSecurityPolicy role that doesn't exist on this
+    # cluster; the exporter needs no Kubernetes API access
+    rbac:
+      create: false
+    # Own rules in prometheusrule.yaml instead of the chart's
+    prometheusRules:
+      enabled: false
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        memory: 128Mi
