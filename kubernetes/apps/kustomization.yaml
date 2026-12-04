@@ -12,6 +12,8 @@ resources:
   - ./observability/ks.yaml
   - ./longhorn-service/ks.yaml
   - ./traefik/ks.yaml
+  # One wildcard certificate for all sites (Traefik switches to it in a later PR)
+  - ./cert-manager/ks.yaml
   - ./database/ks.yaml
   - ./n8n-service/ks.yaml
   # k3s upgrades: controller only; upgrade Plans are added separately
