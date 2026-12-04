@@ -24,6 +24,11 @@ spec:
     # Check DNS-01 records against Cloudflare's public resolvers (over HTTPS), not the LAN's
     dns01RecursiveNameservers: https://1.1.1.1:443/dns-query,https://1.0.0.1:443/dns-query
     dns01RecursiveNameserversOnly: true
+    # Metrics (certificate expiry, renewal errors) for Prometheus
+    prometheus:
+      enabled: true
+      servicemonitor:
+        enabled: true
     resources:
       requests:
         cpu: 10m

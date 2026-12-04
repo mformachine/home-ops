@@ -6,3 +6,5 @@ resources:
   - ./longhorn-basic-auth-users.sops.yaml
   - ./longhorn-auth-middleware.yaml
   - ./longhorn-ingress.yaml
+  # Metrics for Prometheus (needs kube-prometheus-stack's CRDs)
+  - ./longhorn-servicemonitor.yaml

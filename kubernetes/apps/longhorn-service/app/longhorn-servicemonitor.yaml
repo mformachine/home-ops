@@ -1,0 +1,18 @@
+---
+# Prometheus scrapes every longhorn-manager (one per node) through the longhorn-backend
+# Service: volume health, replica and disk usage. Alerts: observability/kube-prometheus-stack/rules-homelab.yaml
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: longhorn
+  namespace: longhorn-system
+spec:
+  selector:
+    matchLabels:
+      app: longhorn-manager
+  namespaceSelector:
+    matchNames:
+      - longhorn-system
+  endpoints:
+    - port: manager
+      interval: 60s
