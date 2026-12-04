@@ -12,6 +12,8 @@ resources:
   # File archive (archive.*), pinned to worker3 for the USB disk
   - ./filebrowser-quantum/ks.yaml
   - ./observability/ks.yaml
+  # Longhorn storage system (Helm release adopted by Flux)
+  - ./longhorn/ks.yaml
   - ./longhorn-service/ks.yaml
   - ./traefik/ks.yaml
   # One wildcard certificate for all sites (Traefik switches to it in a later PR)

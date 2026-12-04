@@ -37,6 +37,17 @@
                 "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)( versioning=(?<versioning>\\S+))?\\n.+?[:=]\\s*\"?(?<currentValue>[^\"\\s]+)\"?"
             ],
             "versioningTemplate": "{{#if versioning}}{{{versioning}}}{{else}}semver-coerced{{/if}}"
+        },
+        {
+            "description": "Helm charts from a Helm repository: `# renovate: datasource=helm depName=<chart> registryUrl=<repo url>` on the line above the version",
+            "customType": "regex",
+            "managerFilePatterns": [
+                "/(^|/)kubernetes/.+\\.ya?ml$/"
+            ],
+            "matchStrings": [
+                "# renovate: datasource=helm depName=(?<depName>\\S+) registryUrl=(?<registryUrl>\\S+)\\n.+?[:=]\\s*\"?(?<currentValue>[^\"\\s]+)\"?"
+            ],
+            "datasourceTemplate": "helm"
         }
     ],
     "packageRules": [
@@ -82,6 +93,17 @@
             "addLabels": ["app/filebrowser"],
             "prBodyNotes": [
                 "⚠️ **FileBrowser Quantum refuses to start on unknown or renamed config keys.** Before merging, read the release notes for config changes and compare with `kubernetes/apps/filebrowser-quantum/app/config.yaml`. If the pod fails after merging, check `kubectl logs -n n8n-prod deploy/filebrowser-quantum`."
+            ]
+        },
+        {
+            "description": "Longhorn: minor/major upgrades need dashboard approval (one minor at a time, read the upgrade notes, engine upgrade after)",
+            "matchPackageNames": ["longhorn"],
+            "matchDatasources": ["helm"],
+            "matchUpdateTypes": ["minor", "major"],
+            "dependencyDashboardApproval": true,
+            "addLabels": ["app/longhorn"],
+            "prBodyNotes": [
+                "⚠️ **Longhorn upgrade.** One minor version at a time: read https://longhorn.io/docs/latest/deploy/upgrade/ first and make sure every volume is healthy before merging."
             ]
         },
         {

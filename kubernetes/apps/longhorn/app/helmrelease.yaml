@@ -1,0 +1,45 @@
+---
+# Adopts the existing Helm release "longhorn" (installed by hand with chart 1.11.1).
+# The values below are exactly what it was installed with, plus settings that were
+# changed live and are recorded here with the SAME values, so adopting it changes nothing.
+#
+# Longhorn applies defaultSettings changes live (no Helm upgrade needed), and some settings
+# (taintToleration, priorityClass, ...) restart every Longhorn component: change those only
+# in a maintenance window with all volumes detached. See docs/troubleshooting.md.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: longhorn
+  namespace: longhorn-system
+  annotations:
+    # Never let Flux uninstall Longhorn because this file disappeared from git: that
+    # would delete the storage system under every app. (Longhorn's deleting-confirmation-flag
+    # also blocks uninstalling, as a second guard.)
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  releaseName: longhorn
+  interval: 1h
+  timeout: 20m
+  chart:
+    spec:
+      chart: longhorn
+      # renovate: datasource=helm depName=longhorn registryUrl=https://charts.longhorn.io
+      version: 1.11.1
+      sourceRef:
+        kind: HelmRepository
+        name: longhorn
+        namespace: longhorn-system
+  install:
+    remediation:
+      retries: 0 # it's already installed; never let Flux uninstall on a failed install
+  upgrade:
+    remediation:
+      retries: 0 # a failed Longhorn upgrade needs a human, not an automatic rollback
+  values:
+    defaultSettings:
+      # As originally installed
+      defaultDataPath: /var/lib/longhorn
+      defaultReplicaCount: 2
+      # Set live on 2026-12-02 (Grafana was stuck after nodes were switched off):
+      # delete pods on a dead node so their volumes can move. Same value as live.
+      nodeDownPodDeletionPolicy: delete-both-statefulset-and-deployment-pod
