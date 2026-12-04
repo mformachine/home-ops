@@ -48,6 +48,10 @@ spec:
         kubeSchedulerAlerting: false
         kubeSchedulerRecording: false
         kubeProxy: false
+      disabled:
+        # Every node's bond0 is active-backup with only one cable connected, so this fires
+        # permanently on all 4 nodes. Remove this line once the second cables are in.
+        NodeBondingDegraded: true
 
     prometheusOperator:
       resources:
