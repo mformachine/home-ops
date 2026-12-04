@@ -88,15 +88,16 @@ kubectl get certificate -n kube-system wildcard -o jsonpath='{.status.notAfter}{
 kubectl get challenges -A                           # only while a renewal is in progress
 ```
 
-Traefik still uses the `Recreate` strategy (the old `acme.json` volume is kept for rollback):
-expect ~30s of downtime when it is updated or restarted.
+Traefik runs 2 copies on different nodes with rolling updates, so restarting or updating it
+doesn't take the sites down. It has no volume: certificates live in the `wildcard-tls` Secret.
 
 ```bash
 # Certificate each site actually serves (hostnames come from the Ingresses; run on a node)
 for h in $(kubectl get ingress -A -o jsonpath='{range .items[*]}{.spec.rules[0].host}{"\n"}{end}'); do printf '%-28s ' $h; echo | timeout 5 openssl s_client -connect 127.0.0.1:443 -servername $h 2>/dev/null | openssl x509 -noout -subject -issuer -enddate | tr '\n' ' '; echo; done
 ```
 
-Validate Traefik values against the chart before a PR (k3s ships chart 39.x, which rejects some
+Validate Traefik values against the chart before a PR (k3s ships its own build of the chart, e.g. `40.1.7+up40.1.0` from
+https://k3s-io.github.io/k3s-charts; newer charts reject some
 old keys, e.g. `ports.web.redirectTo`): render with `helm template` using the chart version from
 `kubectl get helmchart traefik -n kube-system -o jsonpath='{.spec.chart}'`.
 
