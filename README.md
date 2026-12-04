@@ -16,6 +16,7 @@ Kubernetes manifests for a self-hosted homelab cluster running on k3s.
 - **Ingress:** Traefik (k3s built-in, 2 replicas) with a Let's Encrypt wildcard certificate from cert-manager (Cloudflare DNS-01)
 - **Monitoring:** kube-prometheus-stack, Grafana dashboards, alerts to Telegram (incl. Flux and disk SMART health)
 - **Storage:** Longhorn (replicated)
+- **Domain:** `*.homelab.xyz` (Your registrar, Your DNS)
 
 k3s settings that live on the server, not in git: `/etc/rancher/k3s/config.yaml` on homelab-server
 contains only
@@ -26,7 +27,6 @@ disable:
 ```
 
 Rebuilding the server means recreating that file before starting k3s.
-- **Domain:** `*.homelab.xyz` (Your registrar, Your DNS)
 
 ## Structure
 
