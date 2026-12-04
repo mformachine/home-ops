@@ -92,9 +92,8 @@ Traefik still uses the `Recreate` strategy (the old `acme.json` volume is kept f
 expect ~30s of downtime when it is updated or restarted.
 
 ```bash
-# Issuer and issue date per site (no secrets printed)
-D=$(sops -d --extract '["stringData"]["SECRET_DOMAIN"]' kubernetes/apps/cluster-secrets.sops.yaml)
-for h in n8n grafana pdf archive longhorn; do printf '%-9s ' $h; echo | openssl s_client -connect 127.0.0.1:443 -servername $h.$D 2>/dev/null | openssl x509 -noout -issuer -startdate | tr '\n' ' '; echo; done; unset D
+# Certificate each site actually serves (hostnames come from the Ingresses; run on a node)
+for h in $(kubectl get ingress -A -o jsonpath='{range .items[*]}{.spec.rules[0].host}{"\n"}{end}'); do printf '%-28s ' $h; echo | timeout 5 openssl s_client -connect 127.0.0.1:443 -servername $h 2>/dev/null | openssl x509 -noout -subject -issuer -enddate | tr '\n' ' '; echo; done
 ```
 
 Validate Traefik values against the chart before a PR (k3s ships chart 39.x, which rejects some
