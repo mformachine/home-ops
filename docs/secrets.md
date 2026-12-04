@@ -22,6 +22,8 @@ with the private key stored in the `sops-age` Secret in `flux-system`.
 |---|---|---|
 | `kubernetes/apps/cluster-secrets.sops.yaml` | `flux-system/cluster-secrets` | Flux `postBuild` substitution (domain, emails) |
 | `kubernetes/apps/database/app/n8n-credentials.sops.yaml` | `n8n-prod/n8n-credentials` | Postgres, Redis, n8n, n8n-worker |
+| `kubernetes/apps/alerting-secrets.sops.yaml` | `flux-system/alerting-secrets` | Flux `postBuild` substitution for the `alerting` Kustomization (`SECRET_TELEGRAM_CHAT_ID`) |
+| `kubernetes/apps/observability/alerting/alertmanager-telegram.sops.yaml` | `observability/alertmanager-telegram` | Alertmanager Telegram bot token (`bot-token`); bot made with @BotFather |
 | `kubernetes/apps/cert-manager/app/cloudflare-api-token.sops.yaml` | `cert-manager/cloudflare-api-token` | cert-manager ClusterIssuers (DNS-01 for the wildcard certificate). Token "cert-manager home-ops": Zone DNS Edit + Zone Read, one zone, no expiry |
 | `kubernetes/apps/longhorn-service/app/longhorn-basic-auth-users.sops.yaml` | `longhorn-system/longhorn-basic-auth-users` | Traefik basic auth for the Longhorn UI (htpasswd, bcrypt; stored base64 under `data:` because `$` in bcrypt hashes would clash with Flux substitution) |
 

@@ -9,11 +9,13 @@ cd "$(git rev-parse --show-toplevel)"
 fail=0
 err() { echo "::error::$*"; fail=1; }
 
-SECRETS_FILE=kubernetes/apps/cluster-secrets.sops.yaml
+# Secrets Flux substitutes from (flux-system): cluster-secrets, alerting-secrets, ...
+SECRETS_FILES=$(git ls-files ':(glob)kubernetes/apps/*.sops.yaml')
+SECRETS_FILE="kubernetes/apps/*.sops.yaml"
 
-# 1. Every ${SECRET_*} placeholder used in manifests must exist as a key in
-#    cluster-secrets (key names are plaintext in SOPS files; values are not).
-keys=$(awk '/^(data|stringData):/{s=1;next} /^[^ ]/{s=0} s && /^  [A-Z_]+:/{sub(":","",$1); print $1}' "$SECRETS_FILE" | sort -u)
+# 1. Every ${SECRET_*} placeholder used in manifests must exist as a key in one of
+#    them (key names are plaintext in SOPS files; values are not).
+keys=$(for f in $SECRETS_FILES; do awk '/^(data|stringData):/{s=1;next} /^[^ ]/{s=0} s && /^  [A-Z_0-9]+:/{sub(":","",$1); print $1}' "$f"; done | sort -u)
 used=$(git grep -hoE '\$\{SECRET_[A-Z0-9_]+\}' -- 'kubernetes/' | tr -d '${}' | sort -u)
 for v in $used; do
   echo "$keys" | grep -qx "$v" || err "placeholder \${$v} is used but missing from $SECRETS_FILE"
@@ -22,7 +24,10 @@ done
 # Dummy values so the rendered YAML is valid (real values never leave the cluster)
 subst_vars=""
 for v in $used; do
-  export "$v=ci-placeholder.example.com"
+  case "$v" in
+    *_ID) export "$v=123456789" ;; # numeric fields, e.g. Telegram chat ID
+    *) export "$v=ci-placeholder.example.com" ;;
+  esac
   subst_vars="$subst_vars \${$v}"
 done
 

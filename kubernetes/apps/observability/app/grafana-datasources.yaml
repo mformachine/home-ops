@@ -1,0 +1,26 @@
+---
+# Grafana data sources, loaded at startup (provisioned: can't be deleted in the UI)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasources
+  namespace: n8n-prod
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        uid: prometheus
+        type: prometheus
+        access: proxy
+        url: http://kps-prometheus.observability.svc:9090
+        isDefault: true
+        jsonData:
+          timeInterval: 30s
+      - name: Alertmanager
+        uid: alertmanager
+        type: alertmanager
+        access: proxy
+        url: http://kps-alertmanager.observability.svc:9093
+        jsonData:
+          implementation: prometheus

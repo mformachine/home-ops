@@ -6,6 +6,8 @@ resources:
   - ./namespace.yaml
   # Encrypted values for ${SECRET_*} placeholders, used by the apps' postBuild
   - ./cluster-secrets.sops.yaml
+  # Alerting values Flux fills in (Telegram chat ID), kept out of git
+  - ./alerting-secrets.sops.yaml
   - ./stirling-pdf/ks.yaml
   # File archive (archive.*), pinned to worker3 for the USB disk
   - ./filebrowser-quantum/ks.yaml
