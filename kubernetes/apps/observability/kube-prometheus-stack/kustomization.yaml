@@ -10,3 +10,5 @@ resources:
   - ./rules-homelab.yaml
   # Dashboards for Grafana (loaded by its sidecar) and the permission to read them
   - ./grafana-dashboards.yaml
+  # Scrape the Flux controllers (Flux dashboards)
+  - ./flux-podmonitor.yaml
