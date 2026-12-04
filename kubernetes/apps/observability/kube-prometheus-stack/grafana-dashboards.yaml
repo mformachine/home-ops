@@ -62,3 +62,17 @@ data:
   cert-manager.json.url: https://grafana.com/api/dashboards/20842/revisions/3/download
   # Node Exporter Full (1860): every detail of each node (CPU, memory, disks, network)
   node-exporter-full.json.url: https://grafana.com/api/dashboards/1860/revisions/46/download
+---
+# Flux (github.com/fluxcd/flux2-monitoring-example, Apache-2.0; no releases, pinned to a commit)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards-flux
+  namespace: observability
+  labels:
+    grafana_dashboard: "1"
+  annotations:
+    grafana_folder: Flux
+data:
+  flux-cluster.json.url: https://raw.githubusercontent.com/fluxcd/flux2-monitoring-example/7ab65dc8b90f7a6751d88f18bbb4e1bee33bf334/monitoring/configs/dashboards/cluster.json
+  flux-control-plane.json.url: https://raw.githubusercontent.com/fluxcd/flux2-monitoring-example/7ab65dc8b90f7a6751d88f18bbb4e1bee33bf334/monitoring/configs/dashboards/control-plane.json

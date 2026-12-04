@@ -40,3 +40,16 @@ spec:
           chatID: ${SECRET_TELEGRAM_CHAT_ID}
           parseMode: HTML
           sendResolved: true
+          # One block per alert: status/severity, name, where, what. Values are HTML-escaped
+          # (Telegram rejects the whole message on a stray < or &). No dollar signs here: this folder
+          # has Flux variable substitution.
+          message: |-
+            {{ range .Alerts -}}
+            {{ if eq .Status "resolved" }}✅ <b>RESOLVED</b>{{ else if eq .Labels.severity "critical" }}🔴 <b>CRITICAL</b>{{ else if eq .Labels.severity "warning" }}🟠 <b>WARNING</b>{{ else }}🔵 <b>{{ .Labels.severity | toUpper | html }}</b>{{ end }} · <b>{{ .Labels.alertname | html }}</b>
+            {{ if .Labels.namespace }}📍 <code>{{ .Labels.namespace | html }}</code>{{ if .Labels.pod }} · <code>{{ .Labels.pod | html }}</code>{{ else if .Labels.node }} · <code>{{ .Labels.node | html }}</code>{{ end }}
+            {{ else if .Labels.node }}📍 <code>{{ .Labels.node | html }}</code>
+            {{ else if .Labels.instance }}📍 <code>{{ .Labels.instance | html }}</code>
+            {{ end }}{{ if .Annotations.summary }}{{ .Annotations.summary | html }}
+            {{ end }}{{ if and .Annotations.description (ne .Status "resolved") }}<i>{{ .Annotations.description | html }}</i>
+            {{ end }}
+            {{ end }}

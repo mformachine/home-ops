@@ -1,0 +1,23 @@
+---
+# Flux controllers' own metrics (reconcile durations, errors) for the Flux dashboards.
+# Flux's allow-scraping NetworkPolicy already lets Prometheus reach port 8080.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: flux-system
+  namespace: observability
+spec:
+  namespaceSelector:
+    matchNames:
+      - flux-system
+  selector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values:
+          - helm-controller
+          - source-controller
+          - kustomize-controller
+          - notification-controller
+  podMetricsEndpoints:
+    - port: http-prom

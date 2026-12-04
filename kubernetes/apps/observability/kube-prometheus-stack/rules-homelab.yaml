@@ -65,3 +65,42 @@ spec:
             severity: warning
           annotations:
             summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} is not ready (renewal failing?)"
+
+    # Flux objects come from kube-state-metrics (gotk_resource_info, see the HelmRelease).
+    # label_replace gives the alert the object's namespace, so Telegram shows where it is.
+    - name: flux
+      rules:
+        - alert: FluxReconciliationFailing
+          expr: |-
+            label_replace(
+              max by (customresource_kind, exported_namespace, name) (gotk_resource_info{ready="False", suspended!="true"}),
+              "namespace", "$1", "exported_namespace", "(.*)"
+            ) == 1
+          # Long enough for a slow HelmRelease upgrade or a retry to succeed on its own
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Flux {{ $labels.customresource_kind }} {{ $labels.namespace }}/{{ $labels.name }} has been failing for 15m"
+            description: "Changes in git aren't reaching the cluster. See why with: flux get all -A --status-selector ready=false"
+        - alert: FluxResourceSuspended
+          expr: |-
+            label_replace(
+              max by (customresource_kind, exported_namespace, name) (gotk_resource_info{suspended="true"}),
+              "namespace", "$1", "exported_namespace", "(.*)"
+            ) == 1
+          # Catches a forgotten `flux resume` after maintenance
+          for: 6h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Flux {{ $labels.customresource_kind }} {{ $labels.namespace }}/{{ $labels.name }} has been suspended for 6h"
+            description: "Git changes to it are not applied. Resume it with flux resume when the maintenance is done."
+        - alert: FluxMetricsMissing
+          expr: absent(gotk_resource_info{customresource_kind="Kustomization"})
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Prometheus gets no Flux metrics, so Flux alerts can't fire"
+            description: "Check the kube-state-metrics pod in the observability namespace."
