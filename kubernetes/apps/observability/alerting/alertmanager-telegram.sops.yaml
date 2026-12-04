@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: alertmanager-telegram
+  namespace: observability
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+type: Opaque
+stringData:
+  bot-token: ENC[AES256_GCM,data:lzFA3h5NKgj9JHTOZICE3++gM2nmYzNvWCeueYqkUpTVOKDCp62T9/NKZ49BGg==,iv:vAHuEakI9aTYLsHitUADGhc5Y7SjkIEVjovJn2ZVgMM=,tag:yN+BZLMqUg9pFtCJtYDmlQ==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBxc0RjZkxka0lkSW1zbFdR
+        MVlsS09HOHpLU0YydWtpWGRsOFBWdUlGaVRNCkFoNHUxR0NhaHVyUGRRZkI3Q1hj
+        UUJiZzkxbHRjSmVjVVZrcy9xMGFPYkUKLS0tIG9nanRKSnZPM1prZnVrNVFQdVhs
+        OGkzU3NmTmVGWlVtdFlxZmxPNFlueXcKPR72YG/l6Ti1uQ9PTsL62l81s/BuV0g7
+        OqdAfHAzqVAASUYLQtvVNnWwF49KPrhNnlvwkV/Mf/effGVW6XaPdQ==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age1qfm8xjsmntk0jxxkal6qulvv9u8c49mmlzg8awu7r30qnr0zwsjqfn7teq
+  encrypted_regex: ^(data|stringData)$
+  lastmodified: "2026-12-04T19:13:31Z"
+  mac: ENC[AES256_GCM,data:pAl/m17VrrVQ5EXWq18HMvQAY9eHfQgBYo20CrzkPixTcI63ji4fLnUqu5Lw+AohLbrgtUowHkZcMIrIAFGTer6X/koFwiePS8e8MguDUOgKfsGAPTjJil6vZly6uQawdnI+vulknkagmvxrs/VXeRdtqh1nU1i6uML9ENagCTM=,iv:HcUgBI9ex3CkLts1GuHtDbNCaGjDCslHlyW2rQa3pc0=,tag:dcZgMXVh7sX4xKt5BeIPyQ==,type:str]
+  mac_only_encrypted: true
+  version: 3.13.3

@@ -1,0 +1,42 @@
+---
+# Where alerts go. Used as Alertmanager's whole config (alertmanagerConfiguration in the
+# kube-prometheus-stack HelmRelease), so it applies to alerts from every namespace.
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: telegram
+  namespace: observability
+spec:
+  route:
+    receiver: telegram
+    groupBy: ["alertname", "namespace"]
+    groupWait: 1m # collect related alerts into one message
+    groupInterval: 10m
+    repeatInterval: 12h # still firing? remind twice a day
+    routes:
+      # Always-firing "is the alert pipeline alive" alert and helper alerts: never send
+      - receiver: "null"
+        matchers:
+          - name: alertname
+            matchType: "=~"
+            value: "Watchdog|InfoInhibitor"
+  inhibitRules:
+    # A critical alert silences the warning version of the same alert
+    - sourceMatch:
+        - name: severity
+          value: critical
+      targetMatch:
+        - name: severity
+          value: warning
+      equal: ["alertname", "namespace"]
+  receivers:
+    - name: "null"
+    - name: telegram
+      telegramConfigs:
+        - botToken:
+            name: alertmanager-telegram
+            key: bot-token
+          # Kept out of git: filled in by Flux from flux-system/alerting-secrets
+          chatID: ${SECRET_TELEGRAM_CHAT_ID}
+          parseMode: HTML
+          sendResolved: true
