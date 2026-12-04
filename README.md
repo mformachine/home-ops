@@ -14,7 +14,7 @@ Kubernetes manifests for a self-hosted homelab cluster running on k3s.
 - **OS:** Ubuntu 24.04 LTS
 - **K8s:** k3s v1.34.5
 - **Ingress:** Traefik (k3s built-in) with Let's Encrypt wildcard via Cloudflare DNS-01
-- **Storage:** Longhorn (replicated), local-path (legacy)
+- **Storage:** Longhorn (replicated)
 - **Domain:** `*.homelab.xyz` (Your registrar, Your DNS)
 
 ## Structure
