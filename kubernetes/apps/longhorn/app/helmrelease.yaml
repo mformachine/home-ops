@@ -36,6 +36,15 @@ spec:
     remediation:
       retries: 0 # a failed Longhorn upgrade needs a human, not an automatic rollback
   values:
+    # The server is tainted control-plane:NoSchedule but holds the 990 PRO Longhorn disk, so
+    # every Longhorn component must be allowed there. global.tolerations covers the parts
+    # Helm deploys (manager, driver deployer, UI); taintToleration below covers the parts
+    # Longhorn creates itself (CSI plugin, engine image, instance managers).
+    global:
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
     defaultSettings:
       # As originally installed
       defaultDataPath: /var/lib/longhorn
@@ -43,3 +52,5 @@ spec:
       # Set live on 2026-12-02 (Grafana was stuck after nodes were switched off):
       # delete pods on a dead node so their volumes can move. Same value as live.
       nodeDownPodDeletionPolicy: delete-both-statefulset-and-deployment-pod
+      # Restarts all Longhorn components; applied 2026-12 in a window with all volumes detached
+      taintToleration: "node-role.kubernetes.io/control-plane:NoSchedule"
