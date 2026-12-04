@@ -23,26 +23,22 @@ spec:
               scheme: https
               permanent: true
 
-    # /data still holds the old acme.json, kept only so this switch can be rolled back.
-    # Removing the volume (and Recreate below) is a later PR; then Traefik can run 2 copies.
-    persistence:
+    # Two copies on different nodes: a restart, update or node loss no longer takes every
+    # site down. Rolling updates start the new pod before stopping the old one (chart default
+    # maxUnavailable 0). No volume any more: certificates come from cert-manager, so the old
+    # acme.json storage (and the Recreate strategy it forced) was removed on 2026-12-05.
+    deployment:
+      replicas: 2
+    podDisruptionBudget:
       enabled: true
-      storageClass: longhorn
-      accessMode: ReadWriteOnce
-      size: 128Mi
-      path: /data
-
-    # Traefik runs as 65532; fsGroup makes the volume writable for it.
-    # OnRootMismatch stops kubelet re-chmodding acme.json on every mount
-    # (Traefik refuses to start if acme.json is not mode 600).
-    podSecurityContext:
-      fsGroup: 65532
-      fsGroupChangePolicy: OnRootMismatch
-
-    # A ReadWriteOnce volume can only attach to one node, so stop the old pod
-    # before starting the new one (brief downtime on Traefik updates).
-    updateStrategy:
-      type: Recreate
+      maxUnavailable: 1
+    topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: traefik
 
     # Fail over after 60s instead of the default 300s when a node goes away.
     # Helm REPLACES lists, so k3s's own two tolerations must be repeated here.
