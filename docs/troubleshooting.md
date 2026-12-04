@@ -125,3 +125,22 @@ kubectl delete pods -n flux-system --all
 
 Only with `flux uninstall`. Flux manages its own files (`kubernetes/flux/cluster/flux-system`);
 deleting them or the `flux-system` Kustomization makes Flux prune itself, CRDs included.
+
+## Longhorn
+
+Longhorn is a Helm release managed by Flux (`kubernetes/apps/longhorn`). Its settings live under
+`defaultSettings` in the HelmRelease, and Longhorn applies changes to them **live**, without a
+Helm upgrade.
+
+Some settings (`taintToleration`, `priorityClass`, `systemManagedComponentsNodeSelector`) restart
+every Longhorn component and only apply cleanly when **all volumes are detached**: change them only
+in a maintenance window with every app that uses a Longhorn volume stopped.
+
+```bash
+kubectl get volumes.longhorn.io -n longhorn-system -o custom-columns=PVC:.status.kubernetesStatus.pvcName,STATE:.status.state,HEALTH:.status.robustness,NODE:.status.currentNodeID
+kubectl get ds -n longhorn-system        # DESIRED should equal the number of nodes
+flux get hr -n longhorn-system
+```
+
+Upgrades: one minor version at a time (Renovate asks for approval on the dashboard), all volumes
+healthy first, then upgrade each volume's engine from the Longhorn UI.
