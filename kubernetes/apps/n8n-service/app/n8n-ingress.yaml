@@ -5,7 +5,7 @@ metadata:
   namespace: n8n-prod
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
-    traefik.ingress.kubernetes.io/router.tls.certresolver: letsencrypt
+    traefik.ingress.kubernetes.io/router.tls: "true" # wildcard certificate (Traefik default TLSStore)
 spec:
   rules:
     - host: n8n.${SECRET_DOMAIN}

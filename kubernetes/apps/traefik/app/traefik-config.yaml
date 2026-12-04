@@ -5,24 +5,12 @@ metadata:
   namespace: kube-system
   annotations:
     # If this file is ever removed from git, Flux must NOT delete the live config:
-    # k3s would redeploy Traefik with defaults and Let's Encrypt would stop working.
+    # k3s would redeploy Traefik with defaults (no HTTPS redirect, no failover tolerations).
     kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   valuesContent: |-
-    # Pass Cloudflare API token to Traefik for DNS-01 challenges
-    env:
-      - name: CLOUDFLARE_DNS_API_TOKEN
-        valueFrom:
-          secretKeyRef:
-            name: cloudflare-api-token
-            key: api-token
-
-    # Configure Let's Encrypt ACME with DNS-01 via Cloudflare
-    additionalArguments:
-      - "--certificatesresolvers.letsencrypt.acme.dnschallenge.provider=cloudflare"
-      - "--certificatesresolvers.letsencrypt.acme.email=${SECRET_ACME_EMAIL}"
-      - "--certificatesresolvers.letsencrypt.acme.storage=/data/acme.json"
-      - "--certificatesresolvers.letsencrypt.acme.dnschallenge.resolvers=1.1.1.1:53,8.8.8.8:53"
+    # Certificates come from cert-manager (wildcard, default TLSStore in tlsstore.yaml).
+    # Traefik's own Let's Encrypt resolver was removed on 2026-12-04.
 
     # Redirect all HTTP to HTTPS automatically
     # (chart v34+ syntax; the old `redirectTo` key is rejected by chart 39's schema)
@@ -35,9 +23,8 @@ spec:
               scheme: https
               permanent: true
 
-    # Keep /data (acme.json, the Let's Encrypt account + certificates) on a
-    # replicated Longhorn volume. Without it, every new Traefik pod re-requests
-    # all certificates and can hit Let's Encrypt's weekly duplicate limit.
+    # /data still holds the old acme.json, kept only so this switch can be rolled back.
+    # Removing the volume (and Recreate below) is a later PR; then Traefik can run 2 copies.
     persistence:
       enabled: true
       storageClass: longhorn
