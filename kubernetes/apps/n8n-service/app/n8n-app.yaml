@@ -42,7 +42,7 @@ spec:
       volumes:
         - name: n8n-storage
           persistentVolumeClaim:
-            # Longhorn (longhorn-ha); the old local-path n8n-pvc is kept for rollback
+            # Longhorn (longhorn-ha), 4 copies
             claimName: n8n-data
       initContainers:
         # Wait for PostgreSQL to be ready

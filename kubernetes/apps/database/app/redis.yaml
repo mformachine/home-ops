@@ -1,20 +1,4 @@
 ---
-# REDIS PERSISTENT VOLUME CLAIM
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: redis-pvc
-  namespace: n8n-prod
-  annotations:
-    # Never let Flux delete this volume (and its data) if the manifest is removed or renamed
-    kustomize.toolkit.fluxcd.io/prune: disabled
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 1Gi
----
 # REDIS DEPLOYMENT
 apiVersion: apps/v1
 kind: Deployment
@@ -60,7 +44,7 @@ spec:
       volumes:
         - name: redis-storage
           persistentVolumeClaim:
-            # Longhorn (longhorn-ha); the old local-path redis-pvc is kept for rollback
+            # Longhorn (longhorn-ha), 4 copies
             claimName: redis-data
       containers:
         - name: redis

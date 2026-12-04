@@ -54,3 +54,7 @@ spec:
       nodeDownPodDeletionPolicy: delete-both-statefulset-and-deployment-pod
       # Restarts all Longhorn components; applied 2026-12 in a window with all volumes detached
       taintToleration: "node-role.kubernetes.io/control-plane:NoSchedule"
+      # No phoning home: version checks and anonymous usage reports to Longhorn's servers
+      # (live-applied, no restart). Renovate tells us about new versions instead.
+      upgradeChecker: false
+      allowCollectingLonghornUsageMetrics: false
