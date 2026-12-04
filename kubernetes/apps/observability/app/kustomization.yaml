@@ -4,5 +4,7 @@ kind: Kustomization
 resources:
   - ./grafana.yaml
   - ./grafana-datasources.yaml
+  # Dashboards: loaded from labelled ConfigMaps in the observability namespace by a sidecar
+  - ./grafana-dashboards-provider.yaml
   - ./grafana-ingress.yaml
   - ./grafana-nodeport.yaml

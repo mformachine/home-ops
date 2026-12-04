@@ -36,6 +36,7 @@ spec:
       labels:
         app: grafana
     spec:
+      serviceAccountName: grafana # only the dashboard sidecar uses its API access
       # Fail over after 60s instead of the default 300s when a node goes away.
       # Longhorn (node-down-pod-deletion-policy) then releases the volume.
       tolerations:
@@ -67,6 +68,12 @@ spec:
         - name: datasources
           configMap:
             name: grafana-datasources
+        - name: dashboard-provider
+          configMap:
+            name: grafana-dashboard-provider
+        # Written by the sidecar, read by Grafana; rebuilt from the ConfigMaps on every start
+        - name: dashboards
+          emptyDir: {}
       initContainers:
         - name: fix-volume-permissions
           image: busybox:1.38
@@ -86,11 +93,26 @@ spec:
               value: "https://grafana.${SECRET_DOMAIN}"
             - name: GF_DEFAULT_TIMEZONE
               value: "Europe/Berlin"
+            # No phoning home: usage stats, update checks, news feed
+            - name: GF_ANALYTICS_REPORTING_ENABLED
+              value: "false"
+            - name: GF_ANALYTICS_CHECK_FOR_UPDATES
+              value: "false"
+            - name: GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES
+              value: "false"
+            - name: GF_NEWS_NEWS_FEED_ENABLED
+              value: "false"
           volumeMounts:
             - name: grafana-storage
               mountPath: /var/lib/grafana
             - name: datasources
               mountPath: /etc/grafana/provisioning/datasources
+              readOnly: true
+            - name: dashboard-provider
+              mountPath: /etc/grafana/provisioning/dashboards
+              readOnly: true
+            - name: dashboards
+              mountPath: /tmp/dashboards
               readOnly: true
           resources:
             requests:
@@ -111,6 +133,42 @@ spec:
               port: 3000
             initialDelaySeconds: 10
             periodSeconds: 10
+        # Copies dashboards from ConfigMaps labelled grafana_dashboard: "1" in the observability
+        # namespace into /tmp/dashboards (keys ending in .url are downloaded first). The
+        # grafana_folder annotation picks the Grafana folder.
+        - name: dashboard-sidecar
+          image: quay.io/kiwigrid/k8s-sidecar:2.14.3
+          env:
+            - name: METHOD
+              value: WATCH
+            - name: LABEL
+              value: grafana_dashboard
+            - name: LABEL_VALUE
+              value: "1"
+            - name: RESOURCE
+              value: configmap
+            - name: NAMESPACE
+              value: observability
+            - name: FOLDER
+              value: /tmp/dashboards
+            - name: FOLDER_ANNOTATION
+              value: grafana_folder
+          volumeMounts:
+            - name: dashboards
+              mountPath: /tmp/dashboards
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "10m"
+            limits:
+              memory: "128Mi"
 ---
 # 3. GRAFANA SERVICE (Internal Cluster Access)
 apiVersion: v1
