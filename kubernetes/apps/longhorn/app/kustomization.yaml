@@ -4,3 +4,6 @@ kind: Kustomization
 resources:
   - ./helmrepository.yaml
   - ./helmrelease.yaml
+  # Backups to Cloudflare R2: credentials and the daily/weekly schedules
+  - ./r2-backup-credentials.sops.yaml
+  - ./recurringjobs.yaml

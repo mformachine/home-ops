@@ -4,6 +4,8 @@ kind: Kustomization
 resources:
   - ./storageclass-longhorn-ha.yaml
   - ./storage-longhorn.yaml
+  # R2 credentials for the nightly encrypted Postgres dump
+  - ./r2-backup-credentials.sops.yaml
   - ./postgres.yaml
   - ./redis.yaml
   # SOPS-encrypted; used by postgres, redis, n8n and n8n-worker. prune: disabled.

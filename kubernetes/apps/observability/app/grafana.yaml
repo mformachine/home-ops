@@ -5,6 +5,10 @@ kind: PersistentVolumeClaim
 metadata:
   name: grafana-pvc
   namespace: n8n-prod
+  labels:
+    # Backed up to R2 by Longhorn (kubernetes/apps/longhorn/app/recurringjobs.yaml)
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/backup: enabled
   annotations:
     # Never let Flux delete this volume (and its data) if the manifest is removed or renamed
     kustomize.toolkit.fluxcd.io/prune: disabled

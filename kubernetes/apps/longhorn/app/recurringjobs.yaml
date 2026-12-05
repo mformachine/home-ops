@@ -1,0 +1,35 @@
+---
+# Volume backups to R2 for every volume in the "backup" group. A volume joins the group by
+# labels on its PVC (see storage-longhorn.yaml / grafana.yaml):
+#   recurring-job.longhorn.io/source: enabled
+#   recurring-job-group.longhorn.io/backup: enabled
+# Prometheus and Alertmanager are left out on purpose (metrics, not worth backing up).
+# Backups are incremental: only blocks changed since the last backup are uploaded.
+# Times are UTC (02:00 UTC = 03:00 Berlin in winter).
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: backup-daily
+  namespace: longhorn-system
+spec:
+  task: backup
+  cron: "0 2 * * *"
+  retain: 7
+  concurrency: 1
+  groups: ["backup"]
+  labels:
+    schedule: daily
+---
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: backup-weekly
+  namespace: longhorn-system
+spec:
+  task: backup
+  cron: "0 3 * * 0" # Sundays
+  retain: 4
+  concurrency: 1
+  groups: ["backup"]
+  labels:
+    schedule: weekly
