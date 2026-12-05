@@ -1,0 +1,23 @@
+---
+# Dashboard at https://hermes.<domain>, like grafana./pdf./n8n. Home network only: the
+# router doesn't forward 80/443, so Traefik isn't reachable from the internet.
+# If a port is ever opened on the router, this becomes public (Hermes' own login stays).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hermes
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true" # wildcard certificate (Traefik default TLSStore)
+spec:
+  rules:
+    - host: hermes.${SECRET_DOMAIN}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: hermes
+                port:
+                  number: 9119
