@@ -145,3 +145,21 @@ flux get hr -n longhorn-system
 
 Upgrades: one minor version at a time (Renovate asks for approval on the dashboard), all volumes
 healthy first, then upgrade each volume's engine from the Longhorn UI.
+
+### Backups (Cloudflare R2)
+
+Longhorn backs up every volume in the `backup` group to R2 (bucket `home-ops-backups`, folder
+`longhorn/`): daily at 02:00 UTC (keeps 7) and Sundays at 03:00 UTC (keeps 4). A volume joins the
+group through two labels on its PVC (`recurring-job.longhorn.io/source: enabled` and
+`recurring-job-group.longhorn.io/backup: enabled`). Prometheus and Alertmanager are not backed up.
+A failed backup fires `LonghornBackupFailed` in Telegram.
+
+```bash
+kubectl get backuptarget -n longhorn-system                 # AVAILABLE true
+kubectl get recurringjobs -n longhorn-system
+kubectl get backups.longhorn.io -n longhorn-system --sort-by=.metadata.creationTimestamp | tail
+```
+
+Restore: Longhorn UI → Backup → pick the volume → Restore (to a new volume name), then point the
+app's PVC at it, or create a PVC from the backup. Never add an R2 lifecycle rule for `longhorn/`:
+backups share data blocks and Longhorn deletes old ones itself.

@@ -45,6 +45,13 @@ spec:
         - key: node-role.kubernetes.io/control-plane
           operator: Exists
           effect: NoSchedule
+    # Backups go to Cloudflare R2 (bucket home-ops-backups, folder longhorn/). R2 is
+    # S3-compatible; its region is always "auto". The endpoint and keys are in the Secret.
+    # Never add an R2 lifecycle rule for longhorn/: backups share data blocks, and Longhorn
+    # deletes old ones itself (retain in recurringjobs.yaml).
+    defaultBackupStore:
+      backupTarget: s3://home-ops-backups@auto/longhorn/
+      backupTargetCredentialSecret: r2-backup-credentials
     defaultSettings:
       # As originally installed
       defaultDataPath: /var/lib/longhorn

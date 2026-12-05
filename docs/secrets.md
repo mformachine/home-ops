@@ -25,6 +25,8 @@ with the private key stored in the `sops-age` Secret in `flux-system`.
 | `kubernetes/apps/alerting-secrets.sops.yaml` | `flux-system/alerting-secrets` | Flux `postBuild` substitution for the `alerting` Kustomization (`SECRET_TELEGRAM_CHAT_ID`) |
 | `kubernetes/apps/observability/alerting/alertmanager-telegram.sops.yaml` | `observability/alertmanager-telegram` | Alertmanager Telegram bot token (`bot-token`); bot made with @BotFather |
 | `kubernetes/apps/cert-manager/app/cloudflare-api-token.sops.yaml` | `cert-manager/cloudflare-api-token` | cert-manager ClusterIssuers (DNS-01 for the wildcard certificate). Token "cert-manager home-ops": Zone DNS Edit + Zone Read, one zone, no expiry |
+| `kubernetes/apps/longhorn/app/r2-backup-credentials.sops.yaml` | `longhorn-system/r2-backup-credentials` | Longhorn backups to Cloudflare R2 (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINTS`). R2 account token "home-ops-backups": Object Read & Write, bucket home-ops-backups only |
+| `kubernetes/apps/database/app/r2-backup-credentials.sops.yaml` | `n8n-prod/r2-backup-credentials` | Same R2 token, for the nightly encrypted Postgres dump |
 | `kubernetes/apps/longhorn-service/app/longhorn-basic-auth-users.sops.yaml` | `longhorn-system/longhorn-basic-auth-users` | Traefik basic auth for the Longhorn UI (htpasswd, bcrypt; stored base64 under `data:` because `$` in bcrypt hashes would clash with Flux substitution) |
 
 `N8N_ENCRYPTION_KEY` must never change: a different value makes every credential stored in n8n unreadable.
