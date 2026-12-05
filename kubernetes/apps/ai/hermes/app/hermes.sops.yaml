@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: hermes
+  namespace: ai
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+type: Opaque
+stringData:
+  OPENROUTER_API_KEY: ENC[AES256_GCM,data:D/eePcaSNVQx9nnsBLdY3LPHjgwT/qZWvoka9593a2TIRhz/24hyueH7t6s4Rk7PYvZKKyyDpiP8NxxUc+DcgQburZOLzI5AkA==,iv:NvOi+zCKZZIljqItUdbvlfQCtrO1VC/xaLWlGNYV9Jc=,tag:On67N/1tim1QJsb9H/GaDA==,type:str]
+  TELEGRAM_BOT_TOKEN: ENC[AES256_GCM,data:ywIucgY4dj9+pkzo/PvZE2B7ak6vildeQSabEmdvCMx0WG84C3cl2jOHVmEFaA==,iv:QHAARRTZNaqzNKdfUdE7jEcf9bL034LEu2Y3UxWkmk0=,tag:peNtEa0GecTPMZKoCXgOOg==,type:str]
+  TELEGRAM_ALLOWED_USERS: ENC[AES256_GCM,data:u997lonytso=,iv:FowSUyScgIgbkIQwAKeoCYhUW3FCmUPCbGDkwBUQEfI=,tag:V1lNha9J80HJ9r0SrMXafg==,type:str]
+  TELEGRAM_HOME_CHANNEL: ENC[AES256_GCM,data:Jr144ub8ZXk=,iv:38pXAb0wF7iM/EoDYTk7Wc46EZooxopf/Ua96biVjh0=,tag:VjLXmlBWEDtPyuTczxF6ZQ==,type:str]
+  HERMES_DASHBOARD_BASIC_AUTH_USERNAME: ENC[AES256_GCM,data:EMIc/uQ=,iv:CjE1+rOn5H9WQhqLFpuXbpDie2YZS3eQ1FHe3i4FZhU=,tag:yqepGpZ213zwfD4bUh+ELQ==,type:str]
+  HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: ENC[AES256_GCM,data:LOaind+zrVTfuFDTdw==,iv:AJUVFDx2WillG9IMjbZWgim6yx+yj7+7zeHMXU2ke58=,tag:JSNYmA/Sc2fNHTIDbPUa9Q==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBTMVBlSUp2cVAvaW80enVl
+        Ynl5ZncydGJaT0I0dkVCQ1NtRXFFYWxGbWtzCjhCVU9ueEN1N0tWcXZKRGpsbU5x
+        eTN6dkRyNHFEKzRnOVdKUGlhb2h1MVUKLS0tIEpXVDRaVDk3VVROVGxKdHQzWC9M
+        RHRleTBmdkRDdGxZZjhKOC9RQU9BZW8KsQJYVhvdSJUyT4AuMcwFKoQdzpMEovbp
+        2r/RZjAwXyDtp+M0WOdolcyMSd5wMlrM3at24/jC41Ieme873k8gfg==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age1qfm8xjsmntk0jxxkal6qulvv9u8c49mmlzg8awu7r30qnr0zwsjqfn7teq
+  encrypted_regex: ^(data|stringData)$
+  lastmodified: "2026-12-05T23:37:11Z"
+  mac: ENC[AES256_GCM,data:ZRaZrHTq80PyG3UuPyLWDbify2YWR092tlY4wf3T/jpiW8s0G/ZRum0jb+pzmVPZkA+nKGV1Cb78VUHddtrgNtiwFDmhgZF9pUGtRYJDHahGtEGdKxwEb90lI9TRFQom87jV/FuCpmGy4SB1c9Sp8JstuJMeNelf1Ksw4wmbNPc=,iv:4MfgIhTH+i/Q3M1nB9jMa97GPlmVZ5jPJJcc2APupaQ=,tag:asou/r1h2nNSxzWpkobXVw==,type:str]
+  mac_only_encrypted: true
+  version: 3.13.3

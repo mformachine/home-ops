@@ -96,6 +96,12 @@
             ]
         },
         {
+            "description": "Hermes Agent: only dated releases (vYYYY.M.D), not main/canary/desktop builds",
+            "matchPackageNames": ["docker.io/nousresearch/hermes-agent"],
+            "allowedVersions": "/^v\\d{4}\\.\\d+\\.\\d+(\\.\\d+)?$/",
+            "addLabels": ["app/hermes"]
+        },
+        {
             "description": "Longhorn: minor/major upgrades need dashboard approval (one minor at a time, read the upgrade notes, engine upgrade after)",
             "matchPackageNames": ["longhorn"],
             "matchDatasources": ["helm"],

@@ -1,0 +1,21 @@
+---
+# Hermes' home (/opt/data): sessions, memory, skills, cron jobs, workspace.
+# Longhorn keeps 2 copies on different nodes and backs it up daily to R2 (labels below).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: hermes
+  namespace: ai
+  labels:
+    # Backed up to R2 by Longhorn (kubernetes/apps/longhorn/app/recurringjobs.yaml)
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/backup: enabled
+  annotations:
+    # Never let Flux delete this volume (and its data) if the manifest is removed or renamed
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  storageClassName: longhorn
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 10Gi
