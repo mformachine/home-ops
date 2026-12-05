@@ -1,0 +1,131 @@
+---
+# Nightly logical backup of the n8n database to Cloudflare R2, encrypted before it leaves the
+# cluster. Complements Longhorn's volume backups: a dump restores into any Postgres 16 (even
+# outside this cluster) and doesn't depend on Longhorn.
+#
+# 1. dump (init): pg_dump | age -> /work. Encrypted to the repo's age public key (.sops.yaml),
+#    so the plaintext never touches a disk and only the age private key (password manager,
+#    server ~/.config/sops/age/keys.txt) can read it. age comes from Alpine's signed packages.
+# 2. upload: rclone copies it to r2:home-ops-backups/postgres/. An R2 lifecycle rule deletes
+#    postgres/ objects after 30 days.
+#
+# Restore: see docs/troubleshooting.md "Postgres dump".
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+  namespace: n8n-prod
+spec:
+  schedule: "30 1 * * *" # 01:30 UTC, before Longhorn's 02:00 volume backups
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          # Prefer workers, server as fallback (same as the other n8n-prod apps)
+          tolerations:
+            - key: node-role.kubernetes.io/control-plane
+              operator: Exists
+              effect: NoSchedule
+          affinity:
+            nodeAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: node-role.kubernetes.io/control-plane
+                        operator: DoesNotExist
+          volumes:
+            - name: work
+              emptyDir:
+                sizeLimit: 2Gi
+          initContainers:
+            - name: dump
+              # Same major version as the server (postgres.yaml); Renovate bumps both
+              image: postgres:16-alpine
+              command:
+                - sh
+                - -c
+                - |
+                  set -eu -o pipefail
+                  apk add --no-cache --quiet age
+                  out=/work/n8n-$(date -u +%Y-%m-%dT%H%MZ).dump.age
+                  pg_dump -h postgres -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom \
+                    | age -r "$AGE_RECIPIENT" -o "$out"
+                  ls -l "$out"
+              env:
+                - name: AGE_RECIPIENT # public key from .sops.yaml (safe to publish)
+                  value: age1qfm8xjsmntk0jxxkal6qulvv9u8c49mmlzg8awu7r30qnr0zwsjqfn7teq
+                - name: POSTGRES_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: n8n-credentials
+                      key: POSTGRES_USER
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: n8n-credentials
+                      key: POSTGRES_PASSWORD
+                - name: POSTGRES_DB
+                  valueFrom:
+                    secretKeyRef:
+                      name: n8n-credentials
+                      key: POSTGRES_DB
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  memory: 512Mi
+          containers:
+            - name: upload
+              image: rclone/rclone:1.76.0
+              args: ["copy", "/work", "r2:home-ops-backups/postgres", "--include", "*.dump.age", "-v"]
+              env:
+                # rclone remote "r2" defined through env vars; keys from the SOPS Secret
+                - name: RCLONE_CONFIG_R2_TYPE
+                  value: s3
+                - name: RCLONE_CONFIG_R2_PROVIDER
+                  value: Cloudflare
+                - name: RCLONE_CONFIG_R2_REGION
+                  value: auto
+                # The token may only use this bucket: don't try to list or create buckets
+                - name: RCLONE_CONFIG_R2_NO_CHECK_BUCKET
+                  value: "true"
+                - name: RCLONE_CONFIG_R2_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: r2-backup-credentials
+                      key: AWS_ACCESS_KEY_ID
+                - name: RCLONE_CONFIG_R2_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: r2-backup-credentials
+                      key: AWS_SECRET_ACCESS_KEY
+                - name: RCLONE_CONFIG_R2_ENDPOINT
+                  valueFrom:
+                    secretKeyRef:
+                      name: r2-backup-credentials
+                      key: AWS_ENDPOINTS
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                  readOnly: true
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
