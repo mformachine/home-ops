@@ -106,9 +106,9 @@ spec:
     service:
       dashboard:
         controller: hermes
-        # Reachable from the home network on any node: http://<node-ip>:30003
-        # (like n8n 30000, Stirling PDF 30001, Grafana 30002). The router only forwards
-        # 80/443 to Traefik, so this is not reachable from the internet.
+        # https://hermes.<domain> via Traefik (../ingress), and http://<node-ip>:30003 as a
+        # fallback (like n8n 30000, Stirling PDF 30001, Grafana 30002). Home network only:
+        # the router forwards no ports.
         type: NodePort
         ports:
           http:
