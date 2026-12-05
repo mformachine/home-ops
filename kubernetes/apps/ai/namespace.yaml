@@ -1,0 +1,9 @@
+---
+# AI apps (Hermes, ...). Layout follows github.com/chr1sd/home-ops: kubernetes/apps/<namespace>/<app>.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ai
+  annotations:
+    # Deleting a namespace deletes everything in it. Never let Flux prune it.
+    kustomize.toolkit.fluxcd.io/prune: disabled
