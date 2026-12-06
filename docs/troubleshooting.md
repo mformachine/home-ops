@@ -150,7 +150,24 @@ flux get hr -n longhorn-system
 ```
 
 Upgrades: one minor version at a time (Renovate asks for approval on the dashboard), all volumes
-healthy first, then upgrade each volume's engine from the Longhorn UI.
+healthy and freshly backed up first (there is no downgrade). After the Helm upgrade, Longhorn
+moves each volume to the new engine by itself (`concurrentAutomaticEngineUpgradePerNodeLimit: 1`);
+check that no volume is left on the old engine image:
+
+```bash
+kubectl get engineimages -n longhorn-system                 # the old one shows REFCOUNT 0 when done
+kubectl get volumes.longhorn.io -n longhorn-system -o custom-columns=PVC:.status.kubernetesStatus.pvcName,IMAGE:.status.currentImage
+```
+
+If every `longhorn-manager` pod crash-loops after an upgrade with `failed calling webhook ...
+certificate signed by unknown authority` (webhook CA regenerated, longhorn/longhorn#14120),
+delete the two webhook configurations and restart the managers; they re-create them:
+
+```bash
+kubectl delete mutatingwebhookconfiguration longhorn-webhook-mutator
+kubectl delete validatingwebhookconfiguration longhorn-webhook-validator
+kubectl -n longhorn-system delete pod -l app=longhorn-manager
+```
 
 ### Backups (Cloudflare R2)
 
