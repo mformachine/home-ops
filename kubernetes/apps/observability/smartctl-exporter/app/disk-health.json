@@ -51,7 +51,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (node, device, model_name, form_factor) (smartctl_device)",
+          "expr": "max by (node, device, model_name, form_factor) (smartctl_device{model_name!=\"VIRTUAL-DISK\"})",
           "refId": "A",
           "format": "table",
           "instant": true,
@@ -62,7 +62,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (node, device) (smartctl_device_smart_status)",
+          "expr": "(max by (node, device) (smartctl_device_smart_status)) and on (node, device) smartctl_device{model_name!=\"VIRTUAL-DISK\"}",
           "refId": "B",
           "format": "table",
           "instant": true,
@@ -73,7 +73,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (node, device) (smartctl_device_temperature{temperature_type=\"current\"})",
+          "expr": "(max by (node, device) (smartctl_device_temperature{temperature_type=\"current\"})) and on (node, device) smartctl_device{model_name!=\"VIRTUAL-DISK\"}",
           "refId": "C",
           "format": "table",
           "instant": true,
@@ -84,7 +84,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (node, device) (smartctl_device_percentage_used)",
+          "expr": "(max by (node, device) (smartctl_device_percentage_used)) and on (node, device) smartctl_device{model_name!=\"VIRTUAL-DISK\"}",
           "refId": "D",
           "format": "table",
           "instant": true,
@@ -95,7 +95,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (node, device) (smartctl_device_media_errors)",
+          "expr": "(max by (node, device) (smartctl_device_media_errors)) and on (node, device) smartctl_device{model_name!=\"VIRTUAL-DISK\"}",
           "refId": "E",
           "format": "table",
           "instant": true,
@@ -106,7 +106,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (node, device) (smartctl_device_power_on_seconds) / 86400",
+          "expr": "(max by (node, device) (smartctl_device_power_on_seconds) / 86400) and on (node, device) smartctl_device{model_name!=\"VIRTUAL-DISK\"}",
           "refId": "F",
           "format": "table",
           "instant": true,
@@ -117,7 +117,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (node, device) (smartctl_device_bytes_written)",
+          "expr": "(max by (node, device) (smartctl_device_bytes_written)) and on (node, device) smartctl_device{model_name!=\"VIRTUAL-DISK\"}",
           "refId": "G",
           "format": "table",
           "instant": true,
@@ -428,7 +428,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (node, device) (smartctl_device_temperature{temperature_type=\"current\"})",
+          "expr": "(max by (node, device) (smartctl_device_temperature{temperature_type=\"current\"})) and on (node, device) smartctl_device{model_name!=\"VIRTUAL-DISK\"}",
           "refId": "A",
           "legendFormat": "{{node}} {{device}}"
         }
@@ -480,7 +480,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (node, device) (delta(smartctl_device_bytes_written[1h]))",
+          "expr": "(max by (node, device) (delta(smartctl_device_bytes_written[1h]))) and on (node, device) smartctl_device{model_name!=\"VIRTUAL-DISK\"}",
           "refId": "A",
           "legendFormat": "{{node}} {{device}}"
         }
@@ -555,7 +555,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (node, device) (smartctl_device_percentage_used)",
+          "expr": "(max by (node, device) (smartctl_device_percentage_used)) and on (node, device) smartctl_device{model_name!=\"VIRTUAL-DISK\"}",
           "refId": "A",
           "legendFormat": "{{node}} {{device}}"
         }
@@ -607,7 +607,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (node, device) (smartctl_device_media_errors)",
+          "expr": "(max by (node, device) (smartctl_device_media_errors)) and on (node, device) smartctl_device{model_name!=\"VIRTUAL-DISK\"}",
           "refId": "A",
           "legendFormat": "{{node}} {{device}}"
         }
