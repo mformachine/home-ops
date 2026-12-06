@@ -6,6 +6,10 @@ metadata:
   namespace: n8n-prod
 spec:
   replicas: 1 # You can increase this for more processing power
+  # Stop the old worker before starting the new one, so two n8n versions never run
+  # jobs side by side during an upgrade
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: n8n-worker
@@ -54,7 +58,7 @@ spec:
           command: ['sh', '-c', 'until nc -z -w 2 redis 6379; do echo waiting for redis; sleep 2; done;']
       containers:
         - name: n8n-worker
-          image: docker.n8n.io/n8nio/n8n:1.121.2
+          image: docker.n8n.io/n8nio/n8n:2.47.7
           # THIS IS THE KEY CHANGE: Start n8n in worker mode
           command: ["n8n", "worker"]
           env:
@@ -109,6 +113,13 @@ spec:
               value: "Europe/Berlin"
             - name: NODE_ENV
               value: "production"
+            # --- n8n 2.x ---
+            # Must match main: binary data in Postgres (no shared volume with main)
+            - name: N8N_DEFAULT_BINARY_DATA_MODE
+              value: "database"
+            # Health endpoint (/healthz on 5678) for the liveness probe below
+            - name: QUEUE_HEALTH_CHECK_ACTIVE
+              value: "true"
             # Note: The worker does not need port, host, protocol, or webhook env vars
 
           volumeMounts:
@@ -121,3 +132,11 @@ spec:
             limits:
               memory: "2Gi"
               cpu: "1000m"
+          # Restart a hung worker (Redis connection lost, stuck process)
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 5678
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            failureThreshold: 5

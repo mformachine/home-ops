@@ -55,7 +55,7 @@ spec:
           command: ['sh', '-c', 'until nc -z -w 2 redis 6379; do echo waiting for redis; sleep 2; done;']
       containers:
         - name: n8n
-          image: docker.n8n.io/n8nio/n8n:1.121.2
+          image: docker.n8n.io/n8nio/n8n:2.47.7
           ports:
             - containerPort: 5678
           env:
@@ -102,6 +102,9 @@ spec:
               value: "5678"
             - name: N8N_PROTOCOL
               value: "https"
+            # n8n 2.30+ reads N8N_WEBHOOK_URL; the old name is kept as well, same value
+            - name: N8N_WEBHOOK_URL
+              value: "https://n8n.${SECRET_DOMAIN}/"
             - name: WEBHOOK_URL
               value: "https://n8n.${SECRET_DOMAIN}/"
             - name: N8N_SECURE_COOKIE
@@ -138,12 +141,19 @@ spec:
               value: "Europe/Berlin"
             - name: NODE_ENV
               value: "production"
-            - name: N8N_BASIC_AUTH_ACTIVE
-              value: "false"
             - name: N8N_METRICS
               value: "true"
             - name: N8N_LOG_LEVEL
               value: "info"
+
+            # --- n8n 2.x ---
+            # Code nodes run in task runners. Internal mode (the default): a child process
+            # inside this container, no extra container. Python Code nodes would need
+            # external mode (n8nio/runners sidecar), not used here.
+            # Binary data: database mode, the 2.x default in queue mode, so the worker
+            # doesn't need this pod's volume. Set explicitly so it can't change silently.
+            - name: N8N_DEFAULT_BINARY_DATA_MODE
+              value: "database"
             
           volumeMounts:
             - name: n8n-storage
