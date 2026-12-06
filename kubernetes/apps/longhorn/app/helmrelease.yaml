@@ -1,7 +1,13 @@
 ---
-# Adopts the existing Helm release "longhorn" (installed by hand with chart 1.11.1).
-# The values below are exactly what it was installed with, plus settings that were
-# changed live and are recorded here with the SAME values, so adopting it changes nothing.
+# Adopted the existing Helm release "longhorn" (installed by hand with chart 1.11.1).
+# The values below are what it was installed with, plus settings that were changed live
+# and recorded here with the SAME values.
+#
+# Upgrades: one minor at a time, from the latest chart of the previous minor line, after
+# reading the upgrade notes (https://longhorn.io/docs/<version>/deploy/upgrade/). Longhorn
+# cannot be downgraded once an upgrade succeeds, so check volumes are healthy and backed up
+# first. 1.11.1 -> 1.12.2 skipped 1.11.3 on purpose: 1.11.3 regenerates the webhook CA and
+# deadlocks every longhorn-manager (longhorn/longhorn#14120); 1.12.2 has the fix.
 #
 # Longhorn applies defaultSettings changes live (no Helm upgrade needed), and some settings
 # (taintToleration, priorityClass, ...) restart every Longhorn component: change those only
@@ -24,7 +30,7 @@ spec:
     spec:
       chart: longhorn
       # renovate: datasource=helm depName=longhorn registryUrl=https://charts.longhorn.io
-      version: 1.11.1
+      version: 1.12.2
       sourceRef:
         kind: HelmRepository
         name: longhorn
@@ -49,6 +55,11 @@ spec:
     # S3-compatible; its region is always "auto". The endpoint and keys are in the Secret.
     # Never add an R2 lifecycle rule for longhorn/: backups share data blocks, and Longhorn
     # deletes old ones itself (retain in recurringjobs.yaml).
+    # Chart 1.12 adds NetworkPolicies for Longhorn's own pods by default (k3s enforces them).
+    # They would block Prometheus from scraping longhorn-manager (our Longhorn alerts), so
+    # keep 1.11's behaviour (no policies) until they're tuned in a change of their own.
+    networkPolicies:
+      restrictInternalTraffic: false
     defaultBackupStore:
       backupTarget: s3://home-ops-backups@auto/longhorn/
       backupTargetCredentialSecret: r2-backup-credentials
@@ -65,3 +76,7 @@ spec:
       # (live-applied, no restart). Renovate tells us about new versions instead.
       upgradeChecker: false
       allowCollectingLonghornUsageMetrics: false
+      # After a Longhorn upgrade, move volume engines to the new engine image by themselves,
+      # one volume per node at a time (live for attached volumes, without detaching them).
+      # 0 (the default) leaves every volume on the old engine until upgraded by hand.
+      concurrentAutomaticEngineUpgradePerNodeLimit: 1
