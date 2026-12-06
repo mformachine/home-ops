@@ -54,6 +54,8 @@ kubectl create secret generic sops-age -n flux-system --from-file=age.agekey=<pa
 The repo is public, so the domain and email addresses aren't written in the manifests.
 They appear as `${SECRET_DOMAIN}`, `${SECRET_ACME_EMAIL}` and `${SECRET_SMTP_SENDER}`, and
 each app's Flux Kustomization fills them in through `postBuild.substituteFrom`.
+`SECRET_SMTP_SENDER` (cluster-secrets) and `SENDGRID_API_KEY` (n8n-credentials) are no longer
+used since n8n's SendGrid email was removed; they can be deleted with `sops unset` on the server.
 
 - **Add a variable:** add it under `stringData` with `sops`, then use `${SECRET_NAME}` in a manifest.
   The app's `ks.yaml` must have the `postBuild.substituteFrom` block.

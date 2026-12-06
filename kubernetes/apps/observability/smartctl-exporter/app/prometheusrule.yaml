@@ -11,7 +11,8 @@ spec:
     - name: disk-health
       rules:
         - alert: DiskSmartFailing
-          expr: smartctl_device_smart_status == 0
+          # Longhorn volumes attached over iSCSI show up as "VIRTUAL-DISK" devices; not real disks
+          expr: smartctl_device_smart_status == 0 and on (node, device) smartctl_device{model_name!="VIRTUAL-DISK"}
           for: 5m
           labels:
             severity: critical

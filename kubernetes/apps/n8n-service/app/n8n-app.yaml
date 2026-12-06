@@ -122,23 +122,9 @@ spec:
                   name: n8n-credentials
                   key: N8N_ENCRYPTION_KEY
             
-            # --- Email Configuration ---
-            - name: N8N_EMAIL_MODE
-              value: "smtp"
-            - name: N8N_SMTP_HOST
-              value: "smtp.sendgrid.net"
-            - name: N8N_SMTP_PORT
-              value: "587"
-            - name: N8N_SMTP_USER
-              value: "apikey"
-            - name: N8N_SMTP_PASS
-              valueFrom:
-                secretKeyRef:
-                  name: n8n-credentials
-                  key: SENDGRID_API_KEY
-            - name: N8N_SMTP_SENDER
-              value: "${SECRET_SMTP_SENDER}"
-            
+            # No email: n8n shows invite/reset links on screen. (SendGrid was removed on
+            # 2026-11-08; its key was deleted.)
+
             # --- General Settings ---
             - name: GENERIC_TIMEZONE
               value: "Europe/Berlin"
