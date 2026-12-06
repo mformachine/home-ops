@@ -1,0 +1,163 @@
+---
+# Hermes Agent (Nous Research, MIT): an AI agent you talk to on Telegram. It uses OpenRouter
+# models, keeps memory and skills in its volume, runs scheduled (cron) jobs, and can run shell
+# commands inside its own pod. Adapted from github.com/chr1sd/home-ops (ai/hermes), without
+# its local-GPU, memory-service and MCP-gateway dependencies.
+#
+# Safety: only TELEGRAM_ALLOWED_USERS may talk to it; no Kubernetes API access (no service
+# account token); the NetworkPolicy blocks the home network and the rest of the cluster;
+# the dashboard is home-network-only (NodePort) behind a password.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: hermes
+  namespace: ai
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: hermes
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      hermes:
+        # One volume attached to one node at a time: stop the old pod before starting the new
+        strategy: Recreate
+        initContainers:
+          config:
+            image:
+              repository: docker.io/library/busybox
+              # renovate: datasource=docker depName=docker.io/library/busybox
+              tag: "1.38"
+            # git is authoritative: config.yaml is copied over on every start
+            command:
+              - sh
+              - -c
+              - cp /config/config.yaml /opt/data/config.yaml && chown 10000:10000 /opt/data/config.yaml
+        containers:
+          app:
+            image:
+              repository: docker.io/nousresearch/hermes-agent
+              # renovate: datasource=docker depName=docker.io/nousresearch/hermes-agent
+              tag: v2026.9.24
+            # Gateway: Telegram + cron
+            args: ["gateway", "run"]
+            env:
+              HERMES_HOME: /opt/data
+              HOME: /opt/data
+              TZ: Europe/Berlin
+              HERMES_TIMEZONE: Europe/Berlin
+            envFrom:
+              - secretRef:
+                  name: hermes
+            resources:
+              requests:
+                cpu: 250m
+                memory: 512Mi
+              limits:
+                memory: 2Gi
+          dashboard:
+            # Same image as the gateway (keep both tags in sync)
+            image:
+              repository: docker.io/nousresearch/hermes-agent
+              # renovate: datasource=docker depName=docker.io/nousresearch/hermes-agent
+              tag: v2026.9.24
+            args: ["dashboard", "--host", "0.0.0.0"]
+            env:
+              HERMES_HOME: /opt/data
+              HOME: /opt/data
+              TZ: Europe/Berlin
+              HERMES_TIMEZONE: Europe/Berlin
+              # Same pod, same network: check the gateway over localhost
+              GATEWAY_HEALTH_URL: http://localhost:8642
+            envFrom:
+              - secretRef:
+                  name: hermes
+            resources:
+              requests:
+                cpu: 50m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+    defaultPodOptions:
+      # Same failover pattern as the other apps: move after 60s when a node disappears.
+      # No control-plane toleration: Hermes stays on the workers.
+      tolerations:
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 60
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 60
+      securityContext:
+        fsGroup: 10000 # the image's hermes user
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+    # The chart's defaults already give no service account token and no service links
+    service:
+      dashboard:
+        controller: hermes
+        # https://hermes.<domain> via Traefik (../ingress), and http://<node-ip>:30003 as a
+        # fallback (like n8n 30000, Stirling PDF 30001, Grafana 30002). Home network only:
+        # the router forwards no ports.
+        type: NodePort
+        ports:
+          http:
+            port: 9119
+            nodePort: 30003
+    configMaps:
+      config:
+        data:
+          config.yaml: |
+            timezone: Europe/Berlin
+            model:
+              provider: openrouter
+              # Change any time in chat with /model; this is the default after a restart
+              default: anthropic/claude-sonnet-5.5
+            terminal:
+              # Shell commands run inside this pod (see the NetworkPolicy for what it can reach)
+              backend: local
+              cwd: /opt/data/workspace
+              timeout: 180
+            compression:
+              enabled: true
+            security:
+              redact_secrets: true
+            privacy:
+              redact_pii: true
+            auxiliary:
+              # Background helper calls (summaries, search, approvals): a cheap, fast model
+              compression:
+                provider: openrouter
+                model: anthropic/claude-haiku-5.5
+              session_search:
+                provider: openrouter
+                model: anthropic/claude-haiku-5.5
+              approval:
+                provider: openrouter
+                model: anthropic/claude-haiku-5.5
+              web_extract:
+                provider: openrouter
+                model: anthropic/claude-haiku-5.5
+    persistence:
+      data:
+        existingClaim: hermes
+        globalMounts:
+          - path: /opt/data
+      config:
+        type: configMap
+        identifier: config
+        advancedMounts:
+          hermes:
+            config:
+              - path: /config
+                readOnly: true

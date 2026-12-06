@@ -41,6 +41,24 @@ spec:
             severity: warning
           annotations:
             summary: "Longhorn reports node {{ $labels.node }} not ready for 10m"
+        # backup state: 3 Completed, 4 Error
+        - alert: LonghornBackupFailed
+          expr: longhorn_backup_state == 4
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Longhorn backup {{ $labels.backup }} of volume {{ $labels.volume }} to R2 failed"
+            description: "See the backup's error in the Longhorn UI (Backup tab) or: kubectl get backups.longhorn.io -n longhorn-system"
+        - alert: PostgresBackupMissing
+          # CronJob postgres-backup (n8n-prod) runs nightly; a failed run also fires KubeJobFailed
+          expr: time() - max(kube_cronjob_status_last_successful_time{namespace="n8n-prod", cronjob="postgres-backup"}) > 36 * 3600
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "No successful encrypted Postgres dump to R2 in over 36h"
+            description: "Check: kubectl get jobs -n n8n-prod and the logs of the last postgres-backup job"
         - alert: LonghornMetricsMissing
           expr: absent(up{job=~".*longhorn.*"} == 1)
           for: 15m

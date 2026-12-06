@@ -145,3 +145,40 @@ flux get hr -n longhorn-system
 
 Upgrades: one minor version at a time (Renovate asks for approval on the dashboard), all volumes
 healthy first, then upgrade each volume's engine from the Longhorn UI.
+
+### Backups (Cloudflare R2)
+
+Longhorn backs up every volume in the `backup` group to R2 (bucket `home-ops-backups`, folder
+`longhorn/`): daily at 02:00 UTC (keeps 7) and Sundays at 03:00 UTC (keeps 4). A volume joins the
+group through two labels on its PVC (`recurring-job.longhorn.io/source: enabled` and
+`recurring-job-group.longhorn.io/backup: enabled`). Prometheus and Alertmanager are not backed up.
+A failed backup fires `LonghornBackupFailed` in Telegram.
+
+```bash
+kubectl get backuptarget -n longhorn-system                 # AVAILABLE true
+kubectl get recurringjobs -n longhorn-system
+kubectl get backups.longhorn.io -n longhorn-system --sort-by=.metadata.creationTimestamp | tail
+```
+
+Restore: Longhorn UI → Backup → pick the volume → Restore (to a new volume name), then point the
+app's PVC at it, or create a PVC from the backup. Never add an R2 lifecycle rule for `longhorn/`:
+backups share data blocks and Longhorn deletes old ones itself.
+
+### Postgres dump (encrypted, R2)
+
+CronJob `n8n-prod/postgres-backup` runs nightly at 01:30 UTC: `pg_dump --format=custom`, encrypted
+with `age` to the repo's public key (`.sops.yaml`), uploaded to R2 `home-ops-backups/postgres/`
+(an R2 lifecycle rule deletes them after 30 days). `PostgresBackupMissing` fires after 36h without
+a successful run.
+
+```bash
+kubectl create job -n n8n-prod --from=cronjob/postgres-backup postgres-backup-manual   # run now
+kubectl logs -n n8n-prod job/postgres-backup-manual -c dump; kubectl logs -n n8n-prod job/postgres-backup-manual -c upload
+```
+
+Restore (needs the age private key): download the `.dump.age` file from the R2 dashboard, then
+
+```bash
+age -d -i ~/.config/sops/age/keys.txt n8n-<date>.dump.age > n8n.dump    # macOS: ~/Library/Application Support/sops/age/keys.txt
+pg_restore --clean --if-exists -h <host> -U <user> -d <db> n8n.dump     # into an n8n that is stopped
+```

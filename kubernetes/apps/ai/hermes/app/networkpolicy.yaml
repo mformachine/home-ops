@@ -1,0 +1,42 @@
+---
+# Hermes runs an AI agent that can execute shell commands inside its pod. Limit what a
+# misbehaving agent could reach: the internet (OpenRouter, Telegram, web) and DNS only.
+# Not the home network, not other pods/services in the cluster (n8n, Postgres, ...),
+# not the Kubernetes API.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hermes
+  namespace: ai
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: hermes
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    # Dashboard only (reached through the NodePort from the home network)
+    - ports:
+        - port: 9119
+          protocol: TCP
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8 # cluster pods (10.42/16) and services (10.43/16)
+              - 172.16.0.0/12
+              - 192.168.0.0/16 # home network
+              - 169.254.0.0/16
+              - 100.64.0.0/10
