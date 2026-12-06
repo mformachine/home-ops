@@ -15,7 +15,8 @@ Kubernetes manifests for a self-hosted homelab cluster running on k3s.
 - **K8s:** k3s v1.35.10, upgraded by system-upgrade-controller (`kubernetes/apps/system-upgrade`)
 - **Ingress:** Traefik (k3s built-in, 2 replicas) with a Let's Encrypt wildcard certificate from cert-manager (Cloudflare DNS-01)
 - **Monitoring:** kube-prometheus-stack, Grafana dashboards, alerts to Telegram (incl. Flux and disk SMART health)
-- **Storage:** Longhorn (replicated)
+- **Storage:** Longhorn (2 replicas), backed up to Cloudflare R2 daily + weekly; nightly encrypted Postgres dump to R2
+- **Access:** all hostnames are home-network only (the router forwards no ports)
 - **Domain:** `*.homelab.xyz` (Your registrar, Your DNS)
 
 k3s settings that live on the server, not in git: `/etc/rancher/k3s/config.yaml` on homelab-server
@@ -38,12 +39,13 @@ kubernetes/
 │
 └── apps/                         # One Flux Kustomization (ks.yaml) per app
     ├── namespace.yaml            # n8n-prod (prune disabled)
-    ├── traefik/                  # HelmChartConfig: Let's Encrypt via Cloudflare DNS-01
+    ├── traefik/                  # HelmChartConfig (2 replicas) + default TLSStore (wildcard cert from cert-manager)
     ├── database/                 # Postgres + Redis (+ n8n-credentials.sops.yaml)
     ├── n8n-service/              # n8n main + worker, poppler  (n8n.*)
     ├── stirling-pdf/             # PDF toolkit  (pdf.*, NodePort 30001)
     ├── observability/            # Grafana      (grafana.*, NodePort 30002)
     ├── filebrowser-quantum/      # File archive, FileBrowser Quantum on worker3 (archive.*)
+    ├── ai/hermes/                # Hermes agent: Telegram + OpenRouter (hermes.*, NodePort 30003)
     └── longhorn-service/         # Longhorn UI ingress  (longhorn.*)
 ```
 
