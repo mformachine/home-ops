@@ -4,12 +4,16 @@ Kubernetes manifests for a self-hosted homelab cluster running on k3s.
 
 ## Cluster
 
-| Node | Role | IP | RAM | Storage |
-|------|------|----|-----|---------|
-| homelab-server | control-plane | 192.xxx.xxx.10 | 64 GB | 1 TB NVMe |
-| homelab-worker1 | worker | 192.xxx.xxx.11 | 32 GB | 512 GB NVMe |
-| homelab-worker2 | worker | 192.xxx.xxx.12 | 32 GB | 512 GB NVMe |
-| homelab-worker3 | worker | 192.xxx.xxx.13 | 32 GB | 512 GB NVMe |
+All four are Lenovo ThinkCentre M75q Gen 2 tiny PCs (AMD Ryzen, x86_64).
+
+| Node | Role | CPU | Cores / threads | RAM | Storage |
+|------|------|-----|-----------------|-----|---------|
+| homelab-server | control-plane | Ryzen 5 PRO 4650GE | 6 / 12 | 64 GB | 1 TB NVMe (Samsung 990 PRO) |
+| homelab-worker1 | worker | Ryzen 3 5300GE | 4 / 8 | 32 GB | 512 GB NVMe (Samsung PM981a) |
+| homelab-worker2 | worker | Ryzen 3 5300GE | 4 / 8 | 32 GB | 512 GB NVMe (Samsung PM981a) |
+| homelab-worker3 | worker | Ryzen 7 PRO 4750GE | 8 / 16 | 32 GB | 512 GB NVMe (WD SN740) + 2 TB USB HDD (WD Green, file archive) |
+
+Total: 22 cores / 44 threads, 160 GB RAM.
 
 - **OS:** Ubuntu 24.04 LTS
 - **K8s:** k3s v1.35.10, upgraded by system-upgrade-controller (`kubernetes/apps/system-upgrade`)
