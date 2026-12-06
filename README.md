@@ -40,7 +40,7 @@ lookups and never proxies traffic.
 
 | Record | Points to | Why |
 |---|---|---|
-| `*` (A, two records) | private LAN IPs of homelab-server and homelab-worker1 | every app hostname (`n8n.`, `grafana.`, `hermes.` …) resolves to a node; ServiceLB on that node forwards 80/443 to Traefik |
+| `*` (A) | private LAN IP of homelab-server | every app hostname (`n8n.`, `grafana.`, `hermes.` …) resolves to the server, which is always on; ServiceLB there forwards 80/443 to Traefik on the workers |
 | `@` (TXT) | `v=spf1 -all` | the domain sends no email |
 | `_dmarc` (TXT) | `v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s` | mail claiming to be from the domain or a subdomain is rejected (anti-spoofing) |
 | `_acme-challenge` (TXT, temporary) | created and removed by cert-manager | proves domain ownership for the wildcard certificate (DNS-01) |
@@ -49,8 +49,9 @@ lookups and never proxies traffic.
   ports, so the apps can't be reached from the internet. Opening a port on the router would
   change that for every app at once.
 - **Don't switch on Cloudflare's proxy** (orange cloud): it can't reach private addresses.
-- **Nodes switched off at night:** a browser may pick the address of a node that is off and hang
-  before trying the other one. Point the records only at nodes that stay on.
+- **Only the server is in DNS** (worker1 was removed 2026-12-06), so workers can be switched off
+  at night without browsers hanging on a dead address. The server is the single entry point:
+  if it is off, the apps can't be reached by name.
 - **Sending email from the domain later** needs the SPF and DMARC records changed first.
 - The cert-manager API token can only edit DNS records in this one zone (see [docs/secrets.md](docs/secrets.md)).
 
