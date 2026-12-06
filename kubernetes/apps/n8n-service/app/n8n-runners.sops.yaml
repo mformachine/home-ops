@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: n8n-runners
+  namespace: n8n-prod
+type: Opaque
+stringData:
+  N8N_RUNNERS_AUTH_TOKEN: ENC[AES256_GCM,data:PxbBvsZtpxU11g21mT3ALoOygWKUvrQvvFE2JyHGBWqc9/cG3bypMFWWZqC6bSZMe0OVrSy8lcXjxPmWPX7t+A==,iv:+61cGzJ+5TXVk0mlQLQh7Z1jrCdJ+M+UxRHDvoUIl/M=,tag:UhZbKCLhY06DpiXli3QWPg==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBCc2VCT0wwWnZ4K2dzb3RT
+        Z1hnU0tCNUpDK2xaY0VlVjRZZ3V1WEtLQW5BCmR1NmRHY3Bvb29GMy9MbytpN2RZ
+        Sm1Ba1Z0VWhCZDBrT1JkZUM5Y3V6QTgKLS0tIDV5c0kzZTEzazBpajk2MytwK2Jh
+        YVR1aG5vR0lxeTNsRkU0UGlqb2lTRk0KfbhmlcVgPadd7Hsho9lMBJ25L++IQihl
+        X0aCu8VDC9frtS8K5oic2wZvWDxWOESNrbM1dASevjKCwbj9RiOH0Q==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age1qfm8xjsmntk0jxxkal6qulvv9u8c49mmlzg8awu7r30qnr0zwsjqfn7teq
+  encrypted_regex: ^(data|stringData)$
+  lastmodified: "2026-12-06T14:54:15Z"
+  mac: ENC[AES256_GCM,data:mvjuPjlwfwAqjRZUzc+t/sMpsj1cojZYkZ8ykHvpHMU0uLsoHXWJrHheg5pJVHlkKr/w8OIpNuOakdDei7aAWbpiLPtXBK3I4m3zO1McZoYw2C6fSjhIQXCcVhFE+Cyu5oXG3arDIC9QNLOxcoc7+zG04DxHOp7xTeUlsekBR7w=,iv:urBxPCY1Jq7E7fj+6NcdX+b/bVQYdzVz0LzyDeQaEbo=,tag:MVKd30R5YGAJM0LoOYGodg==,type:str]
+  mac_only_encrypted: true
+  version: 3.13.3

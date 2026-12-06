@@ -47,6 +47,9 @@ spec:
         # on any node independently of n8n main.
         - name: n8n-storage
           emptyDir: {}
+        - name: task-runners-config
+          configMap:
+            name: n8n-task-runners
       initContainers:
         # Wait for PostgreSQL to be ready
         - name: wait-for-postgres
@@ -113,6 +116,14 @@ spec:
               value: "Europe/Berlin"
             - name: NODE_ENV
               value: "production"
+            # --- Task runners (Code nodes run in the task-runners container below) ---
+            - name: N8N_RUNNERS_MODE
+              value: "external"
+            - name: N8N_RUNNERS_AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: n8n-runners
+                  key: N8N_RUNNERS_AUTH_TOKEN
             # --- n8n 2.x ---
             # Must match main: binary data in Postgres (no shared volume with main)
             - name: N8N_DEFAULT_BINARY_DATA_MODE
@@ -140,3 +151,41 @@ spec:
             initialDelaySeconds: 60
             periodSeconds: 30
             failureThreshold: 5
+        # Code node runner (JavaScript + Python), n8n's "external mode". Talks to the n8n
+        # container's task broker over localhost:5679; must be the same version as n8n.
+        - name: task-runners
+          image: n8nio/runners:2.47.7
+          env:
+            - name: N8N_RUNNERS_TASK_BROKER_URI
+              value: "http://127.0.0.1:5679"
+            - name: N8N_RUNNERS_AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: n8n-runners
+                  key: N8N_RUNNERS_AUTH_TOKEN
+            - name: GENERIC_TIMEZONE
+              value: "Europe/Berlin"
+          volumeMounts:
+            # Allowed modules for Code nodes (n8n-task-runners.json in this folder)
+            - name: task-runners-config
+              mountPath: /etc/n8n-task-runners.json
+              subPath: n8n-task-runners.json
+              readOnly: true
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "50m"
+            limits:
+              memory: "1Gi"
+              cpu: "1000m"
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 5680
+            initialDelaySeconds: 15
+            periodSeconds: 30
