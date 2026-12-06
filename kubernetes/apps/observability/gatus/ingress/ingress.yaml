@@ -1,0 +1,23 @@
+---
+# Status page at https://status.<domain>, home network only like the other apps.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: gatus
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true" # wildcard certificate (Traefik default TLSStore)
+    # Don't let Gatus check its own page
+    gatus.home-operations.com/enabled: "false"
+spec:
+  rules:
+    - host: status.${SECRET_DOMAIN}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: gatus
+                port:
+                  number: 8080

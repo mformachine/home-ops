@@ -18,7 +18,7 @@ Total: 22 cores / 44 threads, 160 GB RAM.
 - **OS:** Ubuntu 24.04 LTS
 - **K8s:** k3s v1.35.10, upgraded by system-upgrade-controller (`kubernetes/apps/system-upgrade`)
 - **Ingress:** Traefik (k3s built-in, 2 replicas) with a Let's Encrypt wildcard certificate from cert-manager (Cloudflare DNS-01)
-- **Monitoring:** kube-prometheus-stack, Grafana dashboards, alerts to Telegram (incl. Flux and disk SMART health)
+- **Monitoring:** kube-prometheus-stack, Grafana dashboards, alerts to Telegram (incl. Flux and disk SMART health); Gatus checks every site end to end (status page at `status.*`)
 - **Storage:** Longhorn (2 replicas), backed up to Cloudflare R2 daily + weekly; nightly encrypted Postgres dump to R2
 - **Access:** all hostnames are home-network only (the router forwards no ports)
 - **Domain:** kept out of git (`${SECRET_DOMAIN}`, see [Secrets](#secrets)), DNS at Cloudflare (see [DNS](#dns))
@@ -70,6 +70,7 @@ kubernetes/
     ├── n8n-service/              # n8n main + worker, poppler  (n8n.*)
     ├── stirling-pdf/             # PDF toolkit  (pdf.*, NodePort 30001)
     ├── observability/            # Grafana      (grafana.*, NodePort 30002)
+    │   └── gatus/                # Status page + site checks (status.*), finds Ingresses itself
     ├── filebrowser-quantum/      # File archive, FileBrowser Quantum on worker3 (archive.*)
     ├── ai/hermes/                # Hermes agent: Telegram + OpenRouter (hermes.*, NodePort 30003)
     └── longhorn-service/         # Longhorn UI ingress  (longhorn.*)

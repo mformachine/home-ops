@@ -1,0 +1,222 @@
+---
+# Gatus: checks every site the way a browser does (DNS -> server -> Traefik -> app), keeps
+# uptime history and shows a status page. Adapted from github.com/chr1sd/home-ops
+# (observability/gatus): Ingress discovery instead of Gateway API routes, Longhorn instead
+# of Ceph, alerts via Prometheus -> Telegram, DNS checks instead of ping (no extra privileges).
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: gatus
+  namespace: observability
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: gatus
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      gatus:
+        # One volume attached to one node at a time: stop the old pod before starting the new
+        strategy: Recreate
+        serviceAccount:
+          identifier: gatus
+        initContainers:
+          # Runs next to Gatus for the pod's whole life (native sidecar): watches the cluster's
+          # Ingresses and writes one endpoint per site to /config/gatus-sidecar.yaml
+          sidecar:
+            image:
+              repository: ghcr.io/home-operations/gatus-sidecar
+              # renovate: datasource=docker depName=ghcr.io/home-operations/gatus-sidecar
+              tag: 0.6.2
+            args:
+              - --auto-ingress
+            restartPolicy: Always
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+                memory: 16Mi
+              limits:
+                memory: 64Mi
+        containers:
+          app:
+            image:
+              repository: ghcr.io/twin/gatus
+              # renovate: datasource=docker depName=ghcr.io/twin/gatus
+              tag: v5.38.0
+            env:
+              # Read every file in /config: config.yaml (below) + the sidecar's endpoints
+              GATUS_CONFIG_PATH: /config
+              # Give the sidecar a moment to write its file on startup
+              GATUS_DELAY_START_SECONDS: 5
+              TZ: Europe/Berlin
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 8080
+                  periodSeconds: 10
+                  timeoutSeconds: 2
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 8080
+                  periodSeconds: 10
+                  timeoutSeconds: 2
+                  failureThreshold: 3
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 20m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
+    defaultPodOptions:
+      # The sidecar needs a token to read Ingresses (read-only, see rbac below)
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+      # Fail over after 60s instead of 300s when a node goes away
+      tolerations:
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 60
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 60
+    service:
+      app:
+        controller: gatus
+        ports:
+          http:
+            port: 8080
+    serviceMonitor:
+      app:
+        service:
+          identifier: app
+        endpoints:
+          - port: http
+            scheme: http
+            path: /metrics
+            interval: 1m
+    serviceAccount:
+      gatus: {}
+    rbac:
+      roles:
+        gatus:
+          # Read-only: names and hostnames of Ingresses (no Secrets, no write access)
+          type: ClusterRole
+          rules:
+            - apiGroups: ["networking.k8s.io"]
+              resources: ["ingresses", "ingressclasses"]
+              verbs: ["get", "list", "watch"]
+      bindings:
+        gatus:
+          type: ClusterRoleBinding
+          roleRef:
+            identifier: gatus
+          subjects:
+            - identifier: gatus
+    configMaps:
+      config:
+        data:
+          config.yaml: |
+            # Gatus base config. Every Ingress (n8n, grafana, hermes, pdf, archive, longhorn)
+            # becomes an endpoint automatically via the sidecar. Per-site overrides go in an
+            # Ingress annotation `gatus.home-operations.com/endpoint` (see longhorn-ingress.yaml).
+            # Alerts: Prometheus (prometheusrule.yaml) -> Telegram.
+            metrics: true
+            storage:
+              type: sqlite
+              path: /config/gatus.db
+              caching: true
+            web:
+              port: 8080
+            ui:
+              title: Status | Homelab
+              header: Homelab status
+              dark-mode: true
+            # Skip checks while the internet is down, instead of reporting every site as failing
+            connectivity:
+              checker:
+                target: 1.1.1.1:53
+                interval: 1m
+            endpoints:
+              # Internet: DNS queries to two public resolvers (no ping privileges needed)
+              - name: Internet (Cloudflare DNS)
+                group: connectivity
+                url: 1.1.1.1
+                interval: 1m
+                dns:
+                  query-name: cloudflare.com
+                  query-type: A
+                conditions:
+                  - "[DNS_RCODE] == NOERROR"
+              - name: Internet (Quad9 DNS)
+                group: connectivity
+                url: 9.9.9.9
+                interval: 1m
+                dns:
+                  query-name: cloudflare.com
+                  query-type: A
+                conditions:
+                  - "[DNS_RCODE] == NOERROR"
+              # Databases behind n8n: is something listening?
+              - name: Postgres
+                group: internal
+                url: tcp://postgres.n8n-prod.svc.cluster.local:5432
+                interval: 1m
+                conditions:
+                  - "[CONNECTED] == true"
+              - name: Redis
+                group: internal
+                url: tcp://redis.n8n-prod.svc.cluster.local:6379
+                interval: 1m
+                conditions:
+                  - "[CONNECTED] == true"
+    persistence:
+      data:
+        # History (gatus.db) and the sidecar's endpoint file, in both containers
+        existingClaim: gatus
+        globalMounts:
+          - path: /config
+      config:
+        type: configMap
+        identifier: config
+        advancedMounts:
+          gatus:
+            app:
+              - path: /config/config.yaml
+                subPath: config.yaml
+                readOnly: true
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
