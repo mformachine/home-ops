@@ -21,7 +21,7 @@ Total: 22 cores / 44 threads, 160 GB RAM.
 - **Monitoring:** kube-prometheus-stack, Grafana dashboards, alerts to Telegram (incl. Flux and disk SMART health)
 - **Storage:** Longhorn (2 replicas), backed up to Cloudflare R2 daily + weekly; nightly encrypted Postgres dump to R2
 - **Access:** all hostnames are home-network only (the router forwards no ports)
-- **Domain:** `*.homelab.xyz` (Your registrar, Your DNS)
+- **Domain:** kept out of git (`${SECRET_DOMAIN}`, see [Secrets](#secrets)), DNS at Cloudflare (see [DNS](#dns))
 
 k3s settings that live on the server, not in git: `/etc/rancher/k3s/config.yaml` on homelab-server
 contains only
@@ -32,6 +32,27 @@ disable:
 ```
 
 Rebuilding the server means recreating that file before starting k3s.
+
+## DNS
+
+Cloudflare DNS, free plan. Every record is **DNS only** (grey cloud): Cloudflare only answers
+lookups and never proxies traffic.
+
+| Record | Points to | Why |
+|---|---|---|
+| `*` (A, two records) | private LAN IPs of homelab-server and homelab-worker1 | every app hostname (`n8n.`, `grafana.`, `hermes.` …) resolves to a node; ServiceLB on that node forwards 80/443 to Traefik |
+| `@` (TXT) | `v=spf1 -all` | the domain sends no email |
+| `_dmarc` (TXT) | `v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s` | mail claiming to be from the domain or a subdomain is rejected (anti-spoofing) |
+| `_acme-challenge` (TXT, temporary) | created and removed by cert-manager | proves domain ownership for the wildcard certificate (DNS-01) |
+
+- **Home-network only:** the names resolve to private addresses and the router forwards no
+  ports, so the apps can't be reached from the internet. Opening a port on the router would
+  change that for every app at once.
+- **Don't switch on Cloudflare's proxy** (orange cloud): it can't reach private addresses.
+- **Nodes switched off at night:** a browser may pick the address of a node that is off and hang
+  before trying the other one. Point the records only at nodes that stay on.
+- **Sending email from the domain later** needs the SPF and DMARC records changed first.
+- The cert-manager API token can only edit DNS records in this one zone (see [docs/secrets.md](docs/secrets.md)).
 
 ## Structure
 
