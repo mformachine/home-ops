@@ -206,7 +206,11 @@ spec:
               subPath: n8n-task-runners.json
               readOnly: true
           securityContext:
+            # The image's USER is the name "runner"; Kubernetes can only check non-root
+            # with a number (uid/gid 1000 in the n8nio/runners Dockerfile)
             runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
