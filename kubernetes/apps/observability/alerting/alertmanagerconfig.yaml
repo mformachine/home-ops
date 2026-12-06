@@ -39,7 +39,8 @@ spec:
           matchType: "=~"
           value: "KubeNodeNotReady|KubeNodeUnreachable|KubeletInstanceUnreachable|LonghornNodeNotReady"
       equal: ["node"]
-    # 2. the knock-on alerts, which don't say which node caused them. Muted while ANY node is
+    # 2. the knock-on alerts, which don't say which node caused them (incl. sites on that node,
+    #    e.g. archive. on worker3, failing their Gatus check). Muted while ANY node is
     #    cordoned, so keep maintenance short. Never muted: LonghornVolumeFaulted, disk, Flux,
     #    backup and certificate alerts.
     - sourceMatch:
@@ -48,7 +49,7 @@ spec:
       targetMatch:
         - name: alertname
           matchType: "=~"
-          value: "TargetDown|KubePodNotReady|KubeDaemonSetMisScheduled|KubeDaemonSetRolloutStuck|KubeDeploymentReplicasMismatch|KubeStatefulSetReplicasMismatch|KubePdbNotEnoughHealthyPods|LonghornVolumeDegraded"
+          value: "GatusEndpointDown|TargetDown|KubePodNotReady|KubeDaemonSetMisScheduled|KubeDaemonSetRolloutStuck|KubeDeploymentReplicasMismatch|KubeStatefulSetReplicasMismatch|KubePdbNotEnoughHealthyPods|LonghornVolumeDegraded"
   receivers:
     - name: "null"
     - name: telegram

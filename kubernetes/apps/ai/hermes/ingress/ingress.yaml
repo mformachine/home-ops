@@ -9,6 +9,10 @@ metadata:
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
     traefik.ingress.kubernetes.io/router.tls: "true" # wildcard certificate (Traefik default TLSStore)
+    # Gatus (status page): the dashboard asks for a password, so 401 also means it's up
+    gatus.home-operations.com/endpoint: |
+      conditions:
+        - "[STATUS] == any(200, 401)"
 spec:
   rules:
     - host: hermes.${SECRET_DOMAIN}

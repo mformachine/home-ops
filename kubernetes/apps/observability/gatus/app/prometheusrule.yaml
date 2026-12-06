@@ -1,0 +1,28 @@
+---
+# Gatus alerts, sent to Telegram like the others (../../alerting). GatusEndpointDown is muted
+# while a node is cordoned for maintenance (NodeMaintenance in alertmanagerconfig.yaml).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: gatus
+  namespace: observability
+spec:
+  groups:
+    - name: gatus
+      rules:
+        - alert: GatusEndpointDown
+          expr: max by (name, group) (gatus_results_endpoint_success) == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.name }} has been failing its Gatus check for 5m"
+            description: "See the status page (status.) for the failing condition."
+        - alert: GatusMetricsMissing
+          expr: absent(gatus_results_endpoint_success)
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Prometheus gets no Gatus results, so site-down alerts can't fire"
+            description: "Check the gatus pod in the observability namespace."

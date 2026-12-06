@@ -9,6 +9,10 @@ metadata:
     traefik.ingress.kubernetes.io/router.tls: "true" # wildcard certificate (Traefik default TLSStore)
     # Basic auth (longhorn-auth-middleware.yaml). Format: <namespace>-<name>@kubernetescrd
     traefik.ingress.kubernetes.io/router.middlewares: longhorn-system-longhorn-basic-auth@kubernetescrd
+    # Gatus (status page): the login prompt answering 401 means the site is up
+    gatus.home-operations.com/endpoint: |
+      conditions:
+        - "[STATUS] == 401"
 spec:
   rules:
     - host: longhorn.${SECRET_DOMAIN}
