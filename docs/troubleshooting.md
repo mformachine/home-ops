@@ -58,6 +58,12 @@ kubectl drain <node> --ignore-daemonsets --delete-emptydir-data --pod-selector='
 kubectl uncordon <node>
 ```
 
+While a node is cordoned (drain does that), Telegram stays quiet about it: its node-down alerts
+and the knock-on ones (DaemonSets, pods not ready, targets down, Longhorn degraded) are muted.
+`NodeCordonedTooLong` fires if it is still cordoned after 18h. Longhorn faulted volumes, disk,
+Flux and backup alerts are never muted. Switch workers off one at a time: Longhorn keeps 2
+copies, so two nodes off together can take both copies of a volume offline (that one alerts).
+
 ## Never print secret values
 
 Don't run `kubectl diff`, `kubectl get -o yaml/json` or `kubectl describe` on Secrets, and don't
