@@ -122,3 +122,24 @@ spec:
           annotations:
             summary: "Prometheus gets no Flux metrics, so Flux alerts can't fire"
             description: "Check the kube-state-metrics pod in the observability namespace."
+
+    # Planned shutdowns: a drained (cordoned) node is "in maintenance". NodeMaintenance is never
+    # sent; it only quiets the node-down alerts it causes (inhibitRules in
+    # ../../alerting/alertmanagerconfig.yaml). Drain before switching a node off, uncordon after.
+    - name: maintenance
+      rules:
+        - alert: NodeMaintenance
+          expr: max by (node) (kube_node_spec_unschedulable) == 1
+          labels:
+            severity: none
+          annotations:
+            summary: "{{ $labels.node }} is cordoned (planned maintenance); its node-down alerts are muted"
+        - alert: NodeCordonedTooLong
+          expr: max by (node) (kube_node_spec_unschedulable) == 1
+          # Catches a forgotten `kubectl uncordon` after a night off
+          for: 18h
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.node }} has been cordoned for 18h, and node-down alerts are muted meanwhile"
+            description: "Forgot to uncordon after maintenance? Run: kubectl uncordon {{ $labels.node }}"

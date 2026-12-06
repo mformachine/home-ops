@@ -19,7 +19,7 @@ spec:
         matchers:
           - name: alertname
             matchType: "=~"
-            value: "Watchdog|InfoInhibitor"
+            value: "Watchdog|InfoInhibitor|NodeMaintenance"
   inhibitRules:
     # A critical alert silences the warning version of the same alert
     - sourceMatch:
@@ -29,6 +29,26 @@ spec:
         - name: severity
           value: warning
       equal: ["alertname", "namespace"]
+    # Planned maintenance (a node is cordoned, see NodeMaintenance in rules-homelab.yaml):
+    # 1. that node's own down alerts
+    - sourceMatch:
+        - name: alertname
+          value: NodeMaintenance
+      targetMatch:
+        - name: alertname
+          matchType: "=~"
+          value: "KubeNodeNotReady|KubeNodeUnreachable|KubeletInstanceUnreachable|LonghornNodeNotReady"
+      equal: ["node"]
+    # 2. the knock-on alerts, which don't say which node caused them. Muted while ANY node is
+    #    cordoned, so keep maintenance short. Never muted: LonghornVolumeFaulted, disk, Flux,
+    #    backup and certificate alerts.
+    - sourceMatch:
+        - name: alertname
+          value: NodeMaintenance
+      targetMatch:
+        - name: alertname
+          matchType: "=~"
+          value: "TargetDown|KubePodNotReady|KubeDaemonSetMisScheduled|KubeDaemonSetRolloutStuck|KubeDeploymentReplicasMismatch|KubeStatefulSetReplicasMismatch|KubePdbNotEnoughHealthyPods|LonghornVolumeDegraded"
   receivers:
     - name: "null"
     - name: telegram
