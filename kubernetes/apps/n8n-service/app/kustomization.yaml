@@ -8,3 +8,10 @@ resources:
   - ./n8n-ingress.yaml
   - ./n8n-nodeport.yaml
   - ./poppler.yaml
+  - ./n8n-runners.sops.yaml
+configMapGenerator:
+  # Name gets a content hash, so editing the JSON restarts n8n and the worker
+  - name: n8n-task-runners
+    namespace: n8n-prod
+    files:
+      - n8n-task-runners.json

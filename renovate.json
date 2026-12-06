@@ -58,9 +58,10 @@
             "enabled": false
         },
         {
-            "description": "Group n8n main + worker (must stay in sync)",
+            "description": "Group n8n main + worker + task runners (must stay the same version). On update, compare kubernetes/apps/n8n-service/app/n8n-task-runners.json with the image's docker/images/runners/n8n-task-runners.json",
             "matchPackageNames": [
-                "docker.n8n.io/n8nio/n8n"
+                "docker.n8n.io/n8nio/n8n",
+                "n8nio/runners"
             ],
             "groupName": "n8n"
         },

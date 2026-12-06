@@ -44,6 +44,9 @@ spec:
           persistentVolumeClaim:
             # Longhorn (longhorn-ha), 4 copies
             claimName: n8n-data
+        - name: task-runners-config
+          configMap:
+            name: n8n-task-runners
       initContainers:
         # Wait for PostgreSQL to be ready
         - name: wait-for-postgres
@@ -146,10 +149,15 @@ spec:
             - name: N8N_LOG_LEVEL
               value: "info"
 
+            # --- Task runners (Code nodes run in the task-runners container below) ---
+            - name: N8N_RUNNERS_MODE
+              value: "external"
+            - name: N8N_RUNNERS_AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: n8n-runners
+                  key: N8N_RUNNERS_AUTH_TOKEN
             # --- n8n 2.x ---
-            # Code nodes run in task runners. Internal mode (the default): a child process
-            # inside this container, no extra container. Python Code nodes would need
-            # external mode (n8nio/runners sidecar), not used here.
             # Binary data: database mode, the 2.x default in queue mode, so the worker
             # doesn't need this pod's volume. Set explicitly so it can't change silently.
             - name: N8N_DEFAULT_BINARY_DATA_MODE
@@ -177,6 +185,44 @@ spec:
               port: 5678
             initialDelaySeconds: 20
             periodSeconds: 10
+        # Code node runner (JavaScript + Python), n8n's "external mode". Talks to the n8n
+        # container's task broker over localhost:5679; must be the same version as n8n.
+        - name: task-runners
+          image: n8nio/runners:2.47.7
+          env:
+            - name: N8N_RUNNERS_TASK_BROKER_URI
+              value: "http://127.0.0.1:5679"
+            - name: N8N_RUNNERS_AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: n8n-runners
+                  key: N8N_RUNNERS_AUTH_TOKEN
+            - name: GENERIC_TIMEZONE
+              value: "Europe/Berlin"
+          volumeMounts:
+            # Allowed modules for Code nodes (n8n-task-runners.json in this folder)
+            - name: task-runners-config
+              mountPath: /etc/n8n-task-runners.json
+              subPath: n8n-task-runners.json
+              readOnly: true
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "50m"
+            limits:
+              memory: "1Gi"
+              cpu: "1000m"
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 5680
+            initialDelaySeconds: 15
+            periodSeconds: 30
 ---
 # N8N SERVICE (Internal Cluster Access)
 apiVersion: v1
