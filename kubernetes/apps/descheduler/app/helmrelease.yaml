@@ -1,0 +1,103 @@
+---
+# Runs as a nightly CronJob, not all the time: moving a pod with a Longhorn volume
+# (Postgres, n8n, Grafana) restarts it, so a ~1 minute blip happens at night, not during the day.
+# Only fixes clear mistakes; no load balancing (LowNodeUtilization would keep moving
+# single-copy apps around for small gains).
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: descheduler
+  namespace: kube-system
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: descheduler
+      version: 0.37.0
+      sourceRef:
+        kind: HelmRepository
+        name: descheduler
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    kind: CronJob
+    # 05:00 UTC: after the Postgres dump (01:30) and Longhorn backups (02:00, Sun 03:00)
+    schedule: "0 5 * * *"
+    timeZone: Etc/UTC
+    cmdOptions:
+      v: 3
+      # First run: only log what would be moved. Remove after checking the log.
+      dry-run: true
+    successfulJobsHistoryLimit: 1
+    failedJobsHistoryLimit: 1
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+    deschedulerPolicyAPIVersion: descheduler/v1alpha2
+    deschedulerPolicy:
+      # Safety cap: never more than 10 pods moved in one run
+      maxNoOfPodsToEvictTotal: 10
+      profiles:
+        - name: homelab
+          pluginConfig:
+            - name: DefaultEvictor
+              args:
+                # Only move a pod if another node can actually take it (never evict into Pending)
+                nodeFit: true
+                podProtections:
+                  # n8n-worker's emptyDir is scratch space; allow moving it
+                  defaultDisabled:
+                    - PodsWithLocalStorage
+                  # Pods with Longhorn volumes (PVCs) may move: that's the point here.
+                  # The chart's example enables PodsWithPVC protection; we don't.
+            # A pod that prefers workers (affinity "not control-plane") but sits on the
+            # server after a failover goes back to a worker
+            - name: RemovePodsViolatingNodeAffinity
+              args:
+                nodeAffinityType:
+                  - requiredDuringSchedulingIgnoredDuringExecution
+                  - preferredDuringSchedulingIgnoredDuringExecution
+                namespaces:
+                  exclude: &excluded
+                    - flux-system
+                    - longhorn-system
+                    - system-upgrade
+            # Two Traefik or CoreDNS copies on one node get spread again (PDBs are respected)
+            - name: RemovePodsViolatingTopologySpreadConstraint
+              args:
+                constraints:
+                  - DoNotSchedule
+                  - ScheduleAnyway
+                namespaces:
+                  exclude: *excluded
+            # Clears pods left in Failed state, e.g. after a node was switched off
+            - name: RemoveFailedPods
+              args:
+                reasons:
+                  - ContainerStatusUnknown
+                  - NodeAffinity
+                  - NodeShutdown
+                  - Terminated
+                  - UnexpectedAdmissionError
+                includingInitContainers: true
+                excludeOwnerKinds:
+                  - Job
+                minPodLifetimeSeconds: 3600
+                namespaces:
+                  exclude: *excluded
+          plugins:
+            balance:
+              enabled:
+                - RemovePodsViolatingTopologySpreadConstraint
+            deschedule:
+              enabled:
+                - RemovePodsViolatingNodeAffinity
+                - RemoveFailedPods
