@@ -50,7 +50,9 @@ flux reconcile ks <kustomization>
 ## A node is switched off without draining
 
 Longhorn is set to `node-down-pod-deletion-policy: delete-both-statefulset-and-deployment-pod`, and
-Grafana and Traefik tolerate an unreachable node for only 60s, so they move on their own. For a
+the apps (n8n, n8n-worker, Postgres, Redis, Grafana, Gatus, Hermes, Stirling PDF, poppler,
+Prometheus, Alertmanager, Traefik) tolerate an unreachable node for only 60s, so they move on their
+own after about 1-2 minutes. File Browser can only run on worker3 (USB disk) and waits for it. For a
 planned shutdown, drain first and uncordon after:
 
 ```bash
@@ -61,8 +63,25 @@ kubectl uncordon <node>
 While a node is cordoned (drain does that), Telegram stays quiet about it: its node-down alerts
 and the knock-on ones (DaemonSets, pods not ready, targets down, Longhorn degraded) are muted.
 `NodeCordonedTooLong` fires if it is still cordoned after 18h. Longhorn faulted volumes, disk,
-Flux and backup alerts are never muted. Switch workers off one at a time: Longhorn keeps 2
-copies, so two nodes off together can take both copies of a volume offline (that one alerts).
+Flux and backup alerts are never muted. Every Longhorn volume has at least 3 copies on different
+nodes (4 for Postgres, Redis and n8n data), so any two nodes can be off at once.
+
+## Switching the whole cluster off and on (e.g. leaving home)
+
+Cordon every node first, so nothing gets moved around while nodes go down one by one (and node
+alerts stay muted), then switch off with a short press of each power button (a clean OS
+shutdown; never pull the plug or hold the button): worker3, worker2, worker1, server last.
+
+```bash
+kubectl cordon $(kubectl get nodes -o name)       # on the server, before switching off
+# switch on: the server first, then the workers; when all are Ready:
+kubectl get nodes
+kubectl uncordon $(kubectl get nodes -o name)
+```
+
+Then check that everything came back (see "Is everything healthy?"). Nightly backups are skipped
+while the cluster is off, so after more than 36h `PostgresBackupMissing` fires; run the backup by
+hand (see Longhorn → Postgres dump).
 
 ## Never print secret values
 
@@ -168,6 +187,35 @@ kubectl delete mutatingwebhookconfiguration longhorn-webhook-mutator
 kubectl delete validatingwebhookconfiguration longhorn-webhook-validator
 kubectl -n longhorn-system delete pod -l app=longhorn-manager
 ```
+
+### Copies per volume
+
+Every volume should have at least 3 copies, so any two nodes can be off. The `longhorn`
+StorageClass makes 3 and `longhorn-ha` 4, but a volume keeps the count it was created with: check
+and raise it live (Longhorn adds the copies by itself; lowering is never needed):
+
+```bash
+kubectl get volumes.longhorn.io -n longhorn-system -o custom-columns=VOLUME:.metadata.name,PVC:.status.kubernetesStatus.pvcName,COPIES:.spec.numberOfReplicas
+kubectl patch volumes.longhorn.io -n longhorn-system <VOLUME> --type merge -p '{"spec":{"numberOfReplicas":3}}'
+```
+
+Grafana's volume was created with 2 and raised to 3 on 2026-12-12.
+
+### Pod stuck in `PodInitializing`: "already mounted or mount point busy"
+
+Seen on 2026-12-12 after two workers were switched off: n8n and Gatus moved to worker1 but hung in
+`PodInitializing`; their events (`kubectl get events -n <ns> --field-selector reason=FailedMount`)
+said `mount failed: exit status 32 ... already mounted or mount point busy`. Ubuntu's multipathd
+had grabbed the freshly attached Longhorn disks (they appear as `IET VIRTUAL-DISK`). On that node:
+
+```bash
+sudo multipath -ll                                     # lists mpathX devices on IET VIRTUAL-DISK disks
+grep -A5 blacklist /etc/multipath.conf                 # the Longhorn rule must be there (see README)
+sudo systemctl restart multipathd                      # after adding it: releases the disks
+```
+
+The pods then mount on their next retry (within ~2 min). The rule is on every node since
+2026-12-12; add it to any new or rebuilt node before it joins (README → Cluster).
 
 ### Backups (Cloudflare R2)
 

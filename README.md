@@ -19,7 +19,7 @@ Total: 22 cores / 44 threads, 160 GB RAM.
 - **K8s:** k3s v1.35.10, upgraded by system-upgrade-controller (`kubernetes/apps/system-upgrade`)
 - **Ingress:** Traefik (k3s built-in, 2 replicas) with a Let's Encrypt wildcard certificate from cert-manager (Cloudflare DNS-01)
 - **Monitoring:** kube-prometheus-stack, Grafana dashboards, alerts to Telegram (incl. Flux and disk SMART health); Gatus checks every site end to end (status page at `status.*`)
-- **Storage:** Longhorn (2 replicas), backed up to Cloudflare R2 daily + weekly; nightly encrypted Postgres dump to R2
+- **Storage:** Longhorn (3 copies of every volume, 4 for Postgres, Redis and n8n data), backed up to Cloudflare R2 daily + weekly; nightly encrypted Postgres dump to R2
 - **Access:** all hostnames are home-network only (the router forwards no ports)
 - **Domain:** kept out of git (`${SECRET_DOMAIN}`, see [Secrets](#secrets)), DNS at Cloudflare (see [DNS](#dns))
 
@@ -32,6 +32,20 @@ disable:
 ```
 
 Rebuilding the server means recreating that file before starting k3s.
+
+Every node (server and workers) also needs this in `/etc/multipath.conf`, added on 2026-12-12.
+Without it, Ubuntu's multipathd can grab a Longhorn volume as it is attached to a node, and the
+pod then hangs in `PodInitializing` with `mount failed: ... already mounted or mount point busy`
+(see [docs/troubleshooting.md](docs/troubleshooting.md#longhorn)):
+
+```
+blacklist {
+    device {
+        vendor "IET"
+        product "VIRTUAL-DISK"
+    }
+}
+```
 
 ## DNS
 
