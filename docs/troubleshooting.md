@@ -66,6 +66,16 @@ and the knock-on ones (DaemonSets, pods not ready, targets down, Longhorn degrad
 Flux and backup alerts are never muted. Every Longhorn volume has at least 3 copies on different
 nodes (4 for Postgres, Redis and n8n data), so any two nodes can be off at once.
 
+CoreDNS (k3s's own, `kube-system/coredns`) runs 2 copies on different nodes, so name lookups
+(`postgres`, `redis`, ...) keep working when a node goes. k3s's manifest sets no replica count, so
+this was scaled by hand on 2026-12-12 and is not in git. After a k3s restart or upgrade, check it
+is still 2 and scale it back if not:
+
+```bash
+kubectl get deploy coredns -n kube-system                               # READY 2/2
+kubectl scale deploy coredns -n kube-system --replicas=2
+```
+
 ## Switching the whole cluster off and on (e.g. leaving home)
 
 Cordon every node first, so nothing gets moved around while nodes go down one by one (and node
