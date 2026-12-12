@@ -15,6 +15,17 @@ spec:
       labels:
         app: stirling-pdf
     spec:
+      # Fail over after 60s instead of the default 300s when a node goes away
+      # (n8n workflows call this service).
+      tolerations:
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 60
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 60
       containers:
         - name: stirling-pdf
           # Pinned to the version :latest had pulled (3.5.0, digest checked 2026-12-07).

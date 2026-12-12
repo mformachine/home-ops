@@ -14,6 +14,17 @@ spec:
       labels:
         app: poppler
     spec:
+      # Fail over after 60s instead of the default 300s when a node goes away
+      # (n8n workflows call this service).
+      tolerations:
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 60
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 60
       containers:
         - name: poppler
           image: chanmo/poppler@sha256:31ff426b70bc32b795c2c41d31a237fb1212b24ce6b1112b4db33e3545a09a2b # locked version
