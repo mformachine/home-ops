@@ -1,0 +1,64 @@
+---
+# Log collector (vlagent): one pod per node reads the container logs in /var/log/pods
+# and sends them to VictoriaLogs.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-logs-collector
+  namespace: observability
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: victoria-logs-collector
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    fullnameOverride: victoria-logs-collector
+    remoteWrite:
+      - url: http://victoria-logs-server.observability.svc.cluster.local:9428
+        # Buffer on the node while VictoriaLogs is down (e.g. failing over)
+        maxDiskUsagePerURL: 1GB
+    collector:
+      streamFields:
+        - kubernetes.pod_name
+        - kubernetes.pod_namespace
+        - kubernetes.container_name
+        - kubernetes.pod_labels.app.kubernetes.io/name
+    extraArgs:
+      "kubernetesCollector.decolorizeFields": _msg
+    # Only /var/log (container logs live in /var/log/pods on k3s). The chart also
+    # mounts all of /var/lib by default, which on the server holds the k3s datastore
+    # and token: not needed, so not mounted.
+    defaultVolumes:
+      - name: varlog
+        hostPath:
+          path: /var/log
+    defaultVolumeMounts:
+      - name: varlog
+        mountPath: /var/log
+        readOnly: true
+    # Runs as root only to read the root-owned log files; no extra privileges
+    securityContext:
+      enabled: true
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
+    # Every node, the server included
+    tolerations:
+      - operator: Exists
+    resources:
+      requests:
+        cpu: 20m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+    podMonitor:
+      enabled: true

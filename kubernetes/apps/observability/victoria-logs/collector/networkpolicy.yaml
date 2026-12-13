@@ -1,0 +1,48 @@
+---
+# The collector reads every pod's logs: it may only talk to VictoriaLogs and the
+# Kubernetes API (for pod names/labels). No internet, nothing else.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: victoria-logs-collector
+  namespace: observability
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: victoria-logs-collector
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: victoria-logs-single
+      ports:
+        - port: 9428
+          protocol: TCP
+    # DNS (the VictoriaLogs URL is a service name)
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # Kubernetes API: the service IP (10.43.0.1:443) is rewritten to the server's
+    # home-network address on port 6443 before the policy is checked; allow both.
+    - to:
+        - ipBlock:
+            cidr: 10.43.0.1/32
+      ports:
+        - port: 443
+          protocol: TCP
+    - to:
+        - ipBlock:
+            cidr: 192.168.0.0/16 # home network; only the k3s server listens on 6443
+      ports:
+        - port: 6443
+          protocol: TCP
