@@ -121,25 +121,32 @@ spec:
             - name: dashboards
               mountPath: /tmp/dashboards
               readOnly: true
+          # 2026-12-13: with the VictoriaLogs plugin Grafana idles at ~370Mi; at 512Mi and
+          # half a core it stalled during log searches, missed 3 health checks and was
+          # restarted (site down meanwhile). More room + patient probes.
           resources:
             requests:
-              memory: "128Mi"
+              memory: "384Mi"
               cpu: "50m"
             limits:
-              memory: "512Mi"
-              cpu: "500m"
+              memory: "1Gi"
+              cpu: "1500m"
           livenessProbe:
             httpGet:
               path: /api/health
               port: 3000
             initialDelaySeconds: 30
             periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5 # restart only after ~2.5 min of no answer
           readinessProbe:
             httpGet:
               path: /api/health
               port: 3000
             initialDelaySeconds: 10
             periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
         # Copies dashboards from ConfigMaps labelled grafana_dashboard: "1" in the observability
         # namespace into /tmp/dashboards (keys ending in .url are downloaded first). The
         # grafana_folder annotation picks the Grafana folder.
