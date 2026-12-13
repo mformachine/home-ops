@@ -30,3 +30,5 @@ resources:
   - ./descheduler/ks.yaml
   # Restarts annotated apps when their Secret/ConfigMap changes
   - ./reloader/ks.yaml
+  # VolumeSnapshot CRDs for Longhorn's csi-snapshotter (stops its "Failed to watch" errors)
+  - ./volume-snapshot-crds/ks.yaml

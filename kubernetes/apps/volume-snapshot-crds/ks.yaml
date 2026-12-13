@@ -1,0 +1,40 @@
+---
+# VolumeSnapshot resource types (CRDs only, no snapshot controller) from the Kubernetes
+# external-snapshotter project. Longhorn's csi-snapshotter watches these; without them it
+# logs "Failed to watch *v1.VolumeSnapshotClass" every few seconds. Only the three
+# VolumeSnapshot CRDs: the group-snapshot CRDs would switch on a feature Longhorn's
+# driver doesn't support. Keep the tag in step with Longhorn's csi-snapshotter (v8.7.x).
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: external-snapshotter
+  namespace: flux-system
+spec:
+  interval: 12h
+  url: https://github.com/kubernetes-csi/external-snapshotter
+  ref:
+    tag: v8.7.1
+  # Fetch only the three CRD files (Flux then generates the kustomization itself)
+  ignore: |
+    /*
+    !/client/config/crd/snapshot.storage.k8s.io_*.yaml
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app volume-snapshot-crds
+  namespace: flux-system
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  interval: 30m
+  path: ./client/config/crd
+  # CRDs hold no data, but deleting one deletes every object of that type: never prune
+  prune: false
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: external-snapshotter
+  timeout: 5m
+  wait: true
