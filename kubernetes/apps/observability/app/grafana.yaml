@@ -106,6 +106,9 @@ spec:
               value: "false"
             - name: GF_NEWS_NEWS_FEED_ENABLED
               value: "false"
+            # Log search (VictoriaLogs), installed at startup from grafana.com
+            - name: GF_PLUGINS_PREINSTALL_SYNC
+              value: "victoriametrics-logs-datasource@0.36.1"
           volumeMounts:
             - name: grafana-storage
               mountPath: /var/lib/grafana

@@ -24,3 +24,9 @@ data:
         url: http://kps-alertmanager.observability.svc:9093
         jsonData:
           implementation: prometheus
+      # Logs of every pod, 14 days (observability/victoria-logs)
+      - name: VictoriaLogs
+        uid: victorialogs
+        type: victoriametrics-logs-datasource
+        access: proxy
+        url: http://victoria-logs-server.observability.svc:9428

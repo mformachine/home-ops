@@ -1,0 +1,65 @@
+---
+# VictoriaLogs: keeps the logs of every pod for 14 days, searchable in Grafana
+# (Explore -> VictoriaLogs). No hostname of its own: it has no login, and logs can
+# contain sensitive data, so it is only reachable from Grafana (see networkpolicy.yaml).
+# Adapted from github.com/chr1sd/home-ops (observability/victoria-logs).
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-logs
+  namespace: observability
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: victoria-logs
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    fullnameOverride: victoria-logs
+    server:
+      retentionPeriod: 14d
+      # Delete the oldest logs before the volume fills up (volume is 10Gi)
+      retentionDiskSpaceUsage: 8
+      persistentVolume:
+        enabled: true
+        storageClassName: longhorn # 3 copies; not in the backup group (logs aren't worth it)
+        size: 10Gi
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          memory: 512Mi
+      # Same failover rules as the other apps: fail over after 60s, prefer workers,
+      # server as fallback
+      tolerations:
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 60
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 60
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+      serviceMonitor:
+        enabled: true
+    # The chart's dashboard uses ${DS_PROMETHEUS} inputs, which the Grafana sidecar can't fill
+    dashboards:
+      enabled: false

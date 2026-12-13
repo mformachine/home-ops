@@ -1,0 +1,35 @@
+---
+# Logs can contain sensitive data and VictoriaLogs has no login: only the log
+# collectors (write), Grafana (read) and Prometheus (metrics) may connect.
+# No egress at all: it never needs to reach anything.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: victoria-logs
+  namespace: observability
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: victoria-logs-single
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        # Log collectors (DaemonSet in this namespace)
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: victoria-logs-collector
+        # Prometheus
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+        # Grafana (n8n-prod)
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: n8n-prod
+          podSelector:
+            matchLabels:
+              app: grafana
+      ports:
+        - port: 9428
+          protocol: TCP
+  egress: []
