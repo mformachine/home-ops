@@ -28,3 +28,5 @@ resources:
   - ./system-upgrade/ks.yaml
   # Nightly: moves pods back to their preferred nodes after a failover
   - ./descheduler/ks.yaml
+  # Restarts annotated apps when their Secret/ConfigMap changes
+  - ./reloader/ks.yaml

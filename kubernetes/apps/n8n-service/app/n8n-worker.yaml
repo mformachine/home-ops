@@ -4,6 +4,9 @@ kind: Deployment
 metadata:
   name: n8n-worker
   namespace: n8n-prod
+  annotations:
+    # Restart when n8n-credentials, n8n-runners or the runners config change (Reloader)
+    reloader.stakater.com/auto: "true"
 spec:
   replicas: 1 # You can increase this for more processing power
   # Stop the old worker before starting the new one, so two n8n versions never run
