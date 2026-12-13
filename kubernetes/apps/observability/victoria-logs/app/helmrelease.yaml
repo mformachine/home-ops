@@ -30,12 +30,14 @@ spec:
         enabled: true
         storageClassName: longhorn # 3 copies; not in the backup group (logs aren't worth it)
         size: 10Gi
+      # 512Mi was OOMKilled 3x on first start, when every collector sent its whole
+      # log backlog at once (same burst after a full cluster power-on)
       resources:
         requests:
           cpu: 50m
-          memory: 128Mi
+          memory: 256Mi
         limits:
-          memory: 512Mi
+          memory: 1Gi
       # Same failover rules as the other apps: fail over after 60s, prefer workers,
       # server as fallback
       tolerations:
