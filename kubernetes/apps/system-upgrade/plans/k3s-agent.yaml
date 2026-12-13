@@ -8,7 +8,7 @@ metadata:
   namespace: system-upgrade
 spec:
   # Must match the k3s-server Plan version.
-  version: v1.35.10+k3s1
+  version: v1.36.7+k3s1
   concurrency: 1
   cordon: true
   nodeSelector:

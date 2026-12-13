@@ -16,7 +16,7 @@ All four are Lenovo ThinkCentre M75q Gen 2 tiny PCs (AMD Ryzen, x86_64).
 Total: 22 cores / 44 threads, 160 GB RAM.
 
 - **OS:** Ubuntu 24.04 LTS
-- **K8s:** k3s v1.35.10, upgraded by system-upgrade-controller (`kubernetes/apps/system-upgrade`)
+- **K8s:** k3s v1.36.7, upgraded by system-upgrade-controller (`kubernetes/apps/system-upgrade`)
 - **Ingress:** Traefik (k3s built-in, 2 replicas) with a Let's Encrypt wildcard certificate from cert-manager (Cloudflare DNS-01)
 - **Monitoring:** kube-prometheus-stack, Grafana dashboards, alerts to Telegram (incl. Flux and disk SMART health); Gatus checks every site end to end (status page at `status.*`)
 - **Storage:** Longhorn (3 copies of every volume, 4 for Postgres, Redis and n8n data), backed up to Cloudflare R2 daily + weekly; nightly encrypted Postgres dump to R2
@@ -29,6 +29,17 @@ contains only
 ```yaml
 disable:
   - local-storage # k3s's local-path storage (unused since 2026-12-05; Longhorn is the only default)
+# Nodes share container images with each other (k3s's built-in Spegel), so pods start
+# faster after a power-on and don't depend on Docker Hub limits. Added 2026-12-13.
+embedded-registry: true
+```
+
+For that, every node (server and workers) also has `/etc/rancher/k3s/registries.yaml`
+(nodes reach each other on TCP 5001 and 6443):
+
+```yaml
+mirrors:
+  "*": # every registry may be served by other nodes first
 ```
 
 Rebuilding the server means recreating that file before starting k3s.
