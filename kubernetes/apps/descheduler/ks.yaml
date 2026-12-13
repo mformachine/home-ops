@@ -1,0 +1,23 @@
+---
+# Descheduler: once a night, moves pods back to where they belong after a node failure
+# (e.g. n8n/Postgres that failed over to the server go back to a worker) and re-spreads
+# Traefik/CoreDNS copies. Adapted from github.com/chr1sd/home-ops (kube-system/descheduler).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app descheduler
+  namespace: flux-system
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  interval: 30m
+  path: ./kubernetes/apps/descheduler/app
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  timeout: 5m
+  wait: true

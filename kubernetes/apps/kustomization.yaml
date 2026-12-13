@@ -26,3 +26,5 @@ resources:
   - ./ai/hermes/ks.yaml
   # k3s upgrades: controller only; upgrade Plans are added separately
   - ./system-upgrade/ks.yaml
+  # Nightly: moves pods back to their preferred nodes after a failover
+  - ./descheduler/ks.yaml
