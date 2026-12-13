@@ -11,5 +11,5 @@ spec:
     operation: copy
   ref:
     # renovate: datasource=docker depName=ghcr.io/prometheus-community/charts/kube-prometheus-stack
-    tag: 94.4.2
+    tag: 94.7.1
   url: oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack
