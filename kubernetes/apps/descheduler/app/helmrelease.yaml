@@ -31,8 +31,6 @@ spec:
     timeZone: Etc/UTC
     cmdOptions:
       v: 3
-      # First run: only log what would be moved. Remove after checking the log.
-      dry-run: true
     successfulJobsHistoryLimit: 1
     failedJobsHistoryLimit: 1
     resources:
