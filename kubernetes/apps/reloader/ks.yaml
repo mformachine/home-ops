@@ -1,0 +1,24 @@
+---
+# Reloader: restarts an app when a Secret or ConfigMap it uses changes, so a rotated
+# password or edited config takes effect without a manual `kubectl rollout restart`.
+# Only workloads annotated `reloader.stakater.com/auto: "true"` are watched.
+# Adapted from github.com/chr1sd/home-ops (kube-system/reloader).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app reloader
+  namespace: flux-system
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  interval: 30m
+  path: ./kubernetes/apps/reloader/app
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  timeout: 5m
+  wait: true

@@ -1,0 +1,30 @@
+---
+# Reloader can read every Secret and edit every Deployment, so lock its network down:
+# it may only talk to the Kubernetes API (no internet, no other pods). Even a bad
+# Reloader image could not send secrets anywhere. Ingress is left open: the pod only
+# serves metrics and health checks on 9090 (kubelet probes + Prometheus).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: reloader
+  namespace: kube-system
+spec:
+  podSelector:
+    matchLabels:
+      app: reloader
+  policyTypes: ["Egress"]
+  egress:
+    # Kubernetes API: the service IP (10.43.0.1:443) is rewritten to the server's
+    # home-network address on port 6443 before the policy is checked; allow both.
+    - to:
+        - ipBlock:
+            cidr: 10.43.0.1/32
+      ports:
+        - port: 443
+          protocol: TCP
+    - to:
+        - ipBlock:
+            cidr: 192.168.0.0/16 # home network; only the k3s server listens on 6443
+      ports:
+        - port: 6443
+          protocol: TCP

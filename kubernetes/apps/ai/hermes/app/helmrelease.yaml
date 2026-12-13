@@ -27,6 +27,9 @@ spec:
   values:
     controllers:
       hermes:
+        # Restart when the hermes Secret or config change (Reloader)
+        annotations:
+          reloader.stakater.com/auto: "true"
         # One volume attached to one node at a time: stop the old pod before starting the new
         strategy: Recreate
         initContainers:

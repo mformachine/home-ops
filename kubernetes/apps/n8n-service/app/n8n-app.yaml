@@ -3,6 +3,9 @@ kind: Deployment
 metadata:
   name: n8n
   namespace: n8n-prod
+  annotations:
+    # Restart when n8n-credentials, n8n-runners or the runners config change (Reloader)
+    reloader.stakater.com/auto: "true"
 spec:
   replicas: 1
   # The Longhorn volume attaches to one node at a time: stop the old pod first.
