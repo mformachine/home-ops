@@ -91,7 +91,7 @@ spec:
                   memory: 512Mi
           containers:
             - name: upload
-              image: rclone/rclone:1.76.0
+              image: rclone/rclone:1.76.1
               args: ["copy", "/work", "r2:home-ops-backups/postgres", "--include", "*.dump.age", "-v"]
               env:
                 # rclone remote "r2" defined through env vars; keys from the SOPS Secret
